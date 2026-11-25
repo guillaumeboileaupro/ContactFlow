@@ -3,7 +3,7 @@
 | ID | Owner | Estimate | Actual | Status | PR | Tests |
 |---|---|---|---|---|---|---|
 | T01 | Codex | 2h | 23 min 44 s | En revue | [#2](https://github.com/guillaumeboileaupro/ContactFlow/pull/2) | 3 tests Python, build Angular, smoke Compose et contrôles de sécurité locaux réussis |
-| T02 | Codex | 3h | Previous sessions unmeasured; current implementation 1 min 18 s to local checks | En revue | [#5](https://github.com/guillaumeboileaupro/ContactFlow/pull/5) | 20 synthetic tests, Ruff and Bandit pass locally; CI pending |
+| T02 | Codex | 3h | Previous sessions unmeasured; current session 4 min 25 s to dependency retest | En revue | [#5](https://github.com/guillaumeboileaupro/ContactFlow/pull/5) | 20 synthetic tests, Ruff and Bandit pass locally; CI pending |
 | T03 | Codex | 3h | | Blocked T02 | | Pending |
 | T04 | Codex | 3h | | Blocked T03 | | Pending |
 | T05 | Codex | 3h | | Blocked T04 | | Pending |
@@ -26,4 +26,6 @@ T01 worktree `ContactFlow-t01` was clean, including untracked and ignored files;
 
 ## T02 · Vérifications locales
 
-Le stockage SQLite est sérialisé en mémoire puis chiffré par AES-256-GCM ; une clé aléatoire persistante est conservée dans un volume distinct. L’import est activé uniquement après ouverture du stockage sécurisé. Vingt tests synthétiques passent localement, ainsi que Ruff et Bandit : colonnes, 500 lignes, consentement strict, historique, annulation, chiffrement, réouverture et erreurs de clé. Les tests de clé absente ou incorrecte vérifient que la base n’est pas écrasée. CI : voir les contrôles de la PR #5 ; le résultat sur le commit final reste à vérifier. La protection de l’hôte et les sauvegardes chiffrées restent nécessaires ; les deux volumes ne protègent pas contre la perte simultanée de la machine et de la clé. Temps des sessions précédentes non mesuré ; 1 min 18 s mesurées pour la présente implémentation jusqu’aux contrôles locaux, hors attente CI. Revue indépendante et validation humaine requises avant fusion.
+Le stockage SQLite est sérialisé en mémoire puis chiffré par AES-256-GCM ; une clé aléatoire persistante est conservée dans un volume distinct. L’import est activé uniquement après ouverture du stockage sécurisé. Vingt tests synthétiques passent localement, ainsi que Ruff et Bandit : colonnes, 500 lignes, consentement strict, historique, annulation, chiffrement, réouverture et erreurs de clé. Les tests de clé absente ou incorrecte vérifient que la base n’est pas écrasée. CI : voir les contrôles de la PR #5 ; le résultat sur le commit final reste à vérifier. La protection de l’hôte et les sauvegardes chiffrées restent nécessaires ; les deux volumes ne protègent pas contre la perte simultanée de la machine et de la clé. Temps des sessions précédentes non mesuré ; 4 min 25 s mesurées pour la session courante jusqu’aux tests après correction de dépendance, attente CI comprise. Revue indépendante et validation humaine requises avant fusion.
+
+Le premier scan CI de cette mise à jour a signalé trois vulnérabilités élevées de `cryptography` 46.0.7 ; le verrou a été mis à jour vers 50.0.2 et les tests locaux ont été relancés. Vérifier le scan sur le nouveau commit.
