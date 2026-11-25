@@ -4,12 +4,12 @@ import re
 import secrets
 import time
 from typing import Literal
-from urllib.parse import urlsplit
 
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, ConfigDict, Field, StrictInt, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, StrictInt
 
+from backend.http_guard import payload
 from backend.imports import migrate
 from backend.secure_storage import SecureStorage, StorageUnavailable
 
@@ -34,32 +34,9 @@ class Confirmation(BaseModel):
     sent: Literal[True]
 
 
-async def payload[Model: BaseModel](request: Request, schema: type[Model]) -> Model:
-    origin = urlsplit(request.headers.get("origin", ""))
-    if (
-        origin.scheme not in {"http", "https"}
-        or origin.netloc != request.headers.get("host")
-        or origin.path
-        or origin.query
-        or origin.fragment
-    ):
-        raise ValueError("Origine non autorisée.")
-    if request.headers.get("content-type") != "application/json":
-        raise ValueError("Type de requête incorrect.")
-    data = bytearray()
-    async for chunk in request.stream():
-        data.extend(chunk)
-        if len(data) > 16384:
-            raise ValueError("Requête trop volumineuse.")
-    try:
-        return schema.model_validate_json(data)
-    except ValidationError:
-        raise ValueError("Requête invalide.") from None
-
-
 def mail_router(storage: SecureStorage) -> APIRouter:
     router = APIRouter()
-    issued: dict[str, tuple[float, tuple[tuple[int, int], ...]]] = {}
+    issued: dict[str, tuple[float, int, tuple[tuple[int, int], ...]]] = {}
 
     @router.post("/api/manual-mail/prepare")
     async def prepare(request: Request) -> JSONResponse:
@@ -106,7 +83,7 @@ def mail_router(storage: SecureStorage) -> APIRouter:
                 token = secrets.token_urlsafe(32)
                 now = time.monotonic()
                 issued.clear()
-                issued[token] = (now + 1800, fingerprint)
+                issued[token] = (now + 1800, storage.generation, fingerprint)
                 body = BASE_BODY.replace(
                     "\n\nCordialement",
                     (PHONE_BODY if selection.include_phone else "")
@@ -133,12 +110,16 @@ def mail_router(storage: SecureStorage) -> APIRouter:
         try:
             confirmation = await payload(request, Confirmation)
             pending = issued.pop(confirmation.token, None)
-            if not pending or pending[0] < time.monotonic():
+            if (
+                not pending
+                or pending[0] < time.monotonic()
+                or pending[1] != storage.generation
+            ):
                 raise ValueError("Préparation périmée ; préparez à nouveau le message.")
             with storage.open(write=True) as connection:
                 migrate(connection)
                 with connection:
-                    for contact_id, history_id in pending[1]:
+                    for contact_id, history_id in pending[2]:
                         current = connection.execute(
                             """SELECT c.eligible,
                             (SELECT MAX(id) FROM contact_history
@@ -156,7 +137,7 @@ def mail_router(storage: SecureStorage) -> APIRouter:
                             "INSERT INTO welcome_history (contact_id) VALUES (?)",
                             (contact_id,),
                         )
-            return JSONResponse({"recorded": len(pending[1])})
+            return JSONResponse({"recorded": len(pending[2])})
         except (ValueError, StorageUnavailable) as exc:
             status = 503 if isinstance(exc, StorageUnavailable) else 400
             return JSONResponse(

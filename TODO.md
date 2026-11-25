@@ -5,8 +5,8 @@
 | T01 | Codex | 2h | 23 min 44 s | Fusionnée | [#2](https://github.com/guillaumeboileaupro/ContactFlow/pull/2) | 3 tests Python, build Angular, smoke Compose et contrôles de sécurité locaux réussis |
 | T02 | Codex | 3h | Previous sessions unmeasured; current session 4 min 25 s to dependency retest | Fusionnée | [#5](https://github.com/guillaumeboileaupro/ContactFlow/pull/5) | 23 synthetic tests, Ruff and Bandit pass locally; CI verte sur e6722bb |
 | T03 | Codex | 3h | 1 min 26 s measured to local checks; CI excluded | Fusionnée | [#6](https://github.com/guillaumeboileaupro/ContactFlow/pull/6) | 26 tests Python, build Angular, Ruff et Bandit réussis localement |
-| T04 | Codex | 3h | 2 min 44 s measured to local checks; CI excluded | En revue | [#7](https://github.com/guillaumeboileaupro/ContactFlow/pull/7) | 32 tests synthétiques, Ruff, Bandit et build Angular réussis localement |
-| T05 | Codex | 3h | | Blocked T04 | | Pending |
+| T04 | Codex | 3h | 2 min 44 s measured to local checks; CI excluded | Fusionnée | [#7](https://github.com/guillaumeboileaupro/ContactFlow/pull/7) | 32 tests synthétiques, Ruff, Bandit et build Angular réussis localement |
+| T05 | Claude Code | 3h | 12 min 36 s measured to local checks, T04 merge wait included; CI excluded | En revue | PR pending | 38 tests synthétiques, Ruff, Bandit, build Angular, smoke Compose et scans Trivy réussis localement |
 | T06 | Codex | 3h | | Blocked T05 | | Pending |
 
 ## T01 · Vérifications du 25 novembre 2026
@@ -41,3 +41,9 @@ La revue automatique a identifié la conversion incorrecte des dates ISO compact
 ## T04 · Vérifications locales
 
 Préparation neutre avec copie Cci, objet et corps après revalidation ; confirmation explicite et historique chiffré, refus des doublons, jeton à usage unique et migration SQLite v2. Trente-deux tests synthétiques, Ruff, Bandit et build Angular passent localement. Les tests couvrent opt-out, reimport, limites, origine, adresse dangereuse, clause téléphone, doublons, migration et annulation atomique. Validation manuelle du parcours navigateur et du presse-papiers non effectuée ; CI à vérifier sur la PR #7 ; revue indépendante attendue. Temps mesuré jusqu’aux contrôles locaux : 2 min 44 s, hors CI.
+
+## T05 · Vérifications locales
+
+Sauvegarde chiffrée par phrase secrète (scrypt N = 2^17, AES-256-GCM), indépendante de la clé locale ; restauration confirmée avec contrôle d’intégrité, de version et de schéma exact (déclencheurs, vues et tables inconnues refusés), coût scrypt borné. La restauration conserve les désinscriptions, accueils et suppressions postérieurs à la sauvegarde ; une sauvegarde d’une autre installation est refusée si des suppressions existent localement. Suppression confirmée et atomique avec `secure_delete` et VACUUM ; empreinte HMAC salée conservée pour maintenir désinscription et accueil au réimport. Restauration et suppression invalident les messages préparés. En-têtes de sécurité (CSP, anti-cadre, nosniff, no-referrer). CI : contrôle de l’espace de travail, scan Trivy de configuration du Dockerfile, annulation des exécutions de PR remplacées, smoke test avec aller-retour de sauvegarde dans le conteneur.
+
+Résultats locaux : 38 tests Python synthétiques, Ruff, Bandit, build Angular, étape Docker `test`, smoke Compose (projet jetable `contactflow-t05`) et scans Trivy `fs` et `config` réussis. Deux mutations volontaires (fusion de restauration désactivée, suppression non sécurisée) ont fait échouer les tests ciblés. Non vérifié : parcours navigateur (téléchargement, sélection de fichier) ; Trivy ne couvre pas Compose ni le workflow. Aucune durée de conservation automatique : décision humaine requise. Revue indépendante et approbation humaine attendues. Temps mesuré : 12 min 36 s depuis la création de la branche, attente de la fusion de T04 comprise, hors CI.

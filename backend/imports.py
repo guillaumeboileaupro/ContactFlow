@@ -2,6 +2,7 @@
 
 import io
 import re
+import secrets
 import sqlite3
 import zipfile
 from datetime import datetime
@@ -12,6 +13,8 @@ from defusedxml.ElementTree import iterparse as safe_iterparse
 from openpyxl import load_workbook
 from openpyxl.utils.cell import column_index_from_string, coordinate_from_string
 from openpyxl.utils.exceptions import CellCoordinatesException
+
+from backend.retention import apply_suppression
 
 HEADERS = (
     "Statut",
@@ -27,6 +30,7 @@ HEADERS = (
 MAX_FILE = 5 * 1024 * 1024
 MAX_EXPANDED = 40 * 1024 * 1024
 MAX_ROWS = 10000
+SCHEMA_VERSION = 3
 EMAIL = re.compile(r"^[^\s@]+@[^\s@]+\.[^\s@]+$")
 
 
@@ -159,7 +163,7 @@ def parse_workbook(data: bytes) -> tuple[list[dict[str, str]], list[str]]:
 
 def migrate(connection: sqlite3.Connection) -> None:
     version = connection.execute("PRAGMA user_version").fetchone()[0]
-    if version > 2:
+    if version > SCHEMA_VERSION:
         raise ImportErrorDetail("Version de base non prise en charge.")
     if version == 0:
         with connection:
@@ -185,6 +189,22 @@ def migrate(connection: sqlite3.Connection) -> None:
                 contact_id INTEGER PRIMARY KEY REFERENCES contacts(id),
                 recorded_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)""")
             connection.execute("PRAGMA user_version = 2")
+        version = 2
+    if version == 2:
+        with connection:
+            connection.execute("BEGIN IMMEDIATE")
+            connection.execute("""CREATE TABLE settings (
+                name TEXT PRIMARY KEY, value BLOB NOT NULL)""")
+            connection.execute(
+                "INSERT INTO settings (name, value) VALUES ('suppression_salt', ?)",
+                (secrets.token_bytes(32),),
+            )
+            connection.execute("""CREATE TABLE suppressions (
+                email_hash TEXT PRIMARY KEY,
+                opted_out INTEGER NOT NULL CHECK (opted_out IN (0, 1)),
+                welcomed_at TEXT,
+                deleted_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)""")
+            connection.execute("PRAGMA user_version = 3")
 
 
 def save_import(connection: sqlite3.Connection, rows: list[dict[str, str]]) -> None:
@@ -206,6 +226,7 @@ def save_import(connection: sqlite3.Connection, rows: list[dict[str, str]]) -> N
             contact_id = connection.execute(
                 "SELECT id FROM contacts WHERE email_key = ?", (key,)
             ).fetchone()[0]
+            apply_suppression(connection, contact_id, key)
             connection.execute(
                 "INSERT INTO contact_history (contact_id, statut, pseudo, nom, prenom, "
                 "email, telephone, adresse, registered_at, consent) "

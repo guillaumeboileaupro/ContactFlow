@@ -33,6 +33,8 @@ class SecureStorage:
     def __init__(self, database: Path, key_file: Path):
         self.database = database
         self.key_file = key_file
+        # Bumped when contacts are replaced or deleted, to void pending tokens.
+        self.generation = 0
 
     def _key(self) -> bytes:
         try:
@@ -77,6 +79,7 @@ class SecureStorage:
                 try:
                     connection.execute("PRAGMA foreign_keys = ON")
                     connection.execute("PRAGMA temp_store = MEMORY")
+                    connection.execute("PRAGMA secure_delete = ON")
                     if self.database.exists():
                         encrypted = self.database.read_bytes()
                         if (
