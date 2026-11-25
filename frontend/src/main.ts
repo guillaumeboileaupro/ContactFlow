@@ -57,6 +57,18 @@ function isContact(value: unknown): value is Contact {
         @if (mailMessage()) { <p role="status">{{ mailMessage() }}</p> }
         @if (prepared(); as mail) { <div class="mail-preview"><p><strong>Destinataires :</strong> {{ selected().size }} en Cci</p><p><strong>Objet :</strong> {{ mail.subject }}</p><pre>{{ mail.body }}</pre><div class="mail-actions"><button type="button" class="secondary" [disabled]="mailBusy() || importBusy()" (click)="copyMail('bcc')">Copier les Cci</button><button type="button" class="secondary" [disabled]="mailBusy() || importBusy()" (click)="copyMail('subject')">Copier l’objet</button><button type="button" class="secondary" [disabled]="mailBusy() || importBusy()" (click)="copyMail('body')">Copier le message</button><button type="button" class="primary" [disabled]="mailBusy() || importBusy()" (click)="recordMail()">J’ai envoyé ce message</button></div><p>Enregistrez uniquement après l’envoi effectif dans votre messagerie.</p></div> }
       </section>
+      <section class="import-panel" aria-labelledby="data-title">
+        <p class="eyebrow">DONNÉES LOCALES</p><h2 id="data-title">Sauvegarde, restauration et suppression</h2>
+        <p>La sauvegarde est chiffrée avec votre phrase secrète (12 caractères minimum), indépendamment de la clé locale. Conservez-la hors de cet ordinateur ; sans la phrase secrète, elle est irrécupérable.</p>
+        <div class="import-controls"><label>Phrase secrète de sauvegarde<input type="password" autocomplete="new-password" minlength="12" maxlength="256" [value]="backupPass()" [disabled]="dataBusy()" (input)="setBackupPass($event)"></label><button type="button" class="secondary" [disabled]="backupPass().length < 12 || dataBusy()" (click)="downloadBackup()">Télécharger une sauvegarde chiffrée</button></div>
+        <div class="import-controls"><label>Fichier de sauvegarde<input type="file" accept=".cfbackup" [disabled]="dataBusy()" (change)="chooseBackup($event)"></label><label>Phrase secrète du fichier<input type="password" autocomplete="off" maxlength="256" [value]="restorePass()" [disabled]="dataBusy()" (input)="setRestorePass($event)"></label></div>
+        <label class="checkbox-label"><input type="checkbox" [checked]="restoreConfirm()" [disabled]="dataBusy()" (change)="setRestoreConfirm($event)"> Je remplace les contacts actuels par cette sauvegarde (les désinscriptions, suppressions et envois enregistrés depuis sont conservés)</label>
+        <button type="button" class="secondary" [disabled]="!backupFile() || restorePass().length < 12 || !restoreConfirm() || dataBusy()" (click)="restoreBackup()">Restaurer</button>
+        <div class="import-controls"><label class="checkbox-label"><input type="checkbox" [checked]="deleteConfirm()" [disabled]="dataBusy() || !selected().size" (change)="setDeleteConfirm($event)"> Je confirme la suppression définitive de {{ selected().size }} contact(s) sélectionné(s)</label><button type="button" class="secondary danger" [disabled]="!selected().size || !deleteConfirm() || dataBusy() || mailBusy()" (click)="deleteSelected()">Supprimer la sélection</button></div>
+        <p>Une empreinte pseudonyme de l’adresse est conservée pour maintenir une désinscription ou un envoi enregistré si le contact est réimporté.</p>
+        @if (dataError()) { <p role="alert" class="error">{{ dataError() }}</p> }
+        @if (dataMessage()) { <p role="status">{{ dataMessage() }}</p> }
+      </section>
       <section aria-label="Statistiques" class="stats">
         <article><span>Contacts</span><strong>{{ contacts().length }}</strong></article>
         <article><span>Abonnement autorisé</span><strong>{{ allowedCount }}</strong></article>
@@ -84,7 +96,7 @@ function isContact(value: unknown): value is Contact {
     </main>
   `,
   styles: [`
-    :host{display:block;color:#192c2a;background:#f5f7f5;min-height:100vh;font-family:system-ui,-apple-system,sans-serif} *{box-sizing:border-box} header{display:flex;align-items:center;gap:22px;padding:20px max(24px,calc((100% - 1200px)/2));background:#fff;border-bottom:1px solid #dce5df}header img{height:auto;max-width:45%}header span{font-size:13px;color:#596d65;border-left:1px solid #dce5df;padding-left:20px}main{max-width:1248px;margin:auto;padding:40px 24px 70px}.overview,.panel-heading{display:flex;align-items:end;justify-content:space-between;gap:20px}.eyebrow{font-size:11px;letter-spacing:.12em;font-weight:700;color:#287263;margin:0 0 8px}h1{font-size:32px;letter-spacing:-.03em;margin:0}h2{font-size:20px;margin:0}.overview p:not(.eyebrow){color:#596d65;margin:8px 0 0}.secondary{background:white;border:1px solid #b7c9bf;border-radius:7px;padding:10px 16px;color:#174c40;font-weight:600;cursor:pointer}.import-panel{background:#fff;border:1px solid #dce5df;border-radius:10px;padding:22px;margin:24px 0 0}.import-panel p:not(.eyebrow){font-size:13px;color:#596d65}.import-controls{display:flex;align-items:end;gap:12px}.import-controls label{max-width:360px}.primary{background:#176c57;color:white;border:1px solid #176c57;border-radius:7px;padding:10px 16px;font-weight:600;cursor:pointer}button:disabled{opacity:.5;cursor:not-allowed}.preview{margin-top:18px}.preview ul{max-height:180px;overflow:auto;font-size:13px}.checkbox-label{display:flex;align-items:center;gap:8px;max-width:360px}.checkbox-label input{flex:none}.mail-preview pre{white-space:pre-wrap;background:#f5f8f6;padding:14px;border-radius:6px;font:inherit}.mail-actions{display:flex;flex-wrap:wrap;gap:8px}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:28px 0}.stats article{background:#fff;border:1px solid #dce5df;border-radius:10px;padding:20px;display:grid;gap:12px}.stats span,.panel-heading span{font-size:13px;color:#596d65}.stats strong{font-size:28px;font-weight:650}.stats strong.date{font-size:18px}.panel{background:#fff;border:1px solid #dce5df;border-radius:10px;padding:24px}.filters{display:grid;grid-template-columns:2fr 1.3fr 1.1fr 1fr 1fr;gap:12px;margin:24px 0}label{display:grid;gap:7px;font-size:12px;font-weight:650}input,select{width:100%;min-height:40px;border:1px solid #bfcfc5;border-radius:6px;padding:8px;background:white;color:#192c2a;font:inherit}input[type=checkbox]{width:18px;min-height:18px;accent-color:#176c57}input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid #178267;outline-offset:2px}.table-wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;min-width:720px;text-align:left;font-size:14px}th{font-size:12px;color:#596d65;background:#f5f8f6}th,td{padding:14px 12px;border-bottom:1px solid #e5ece7}td strong{font-weight:650}.detail{display:block;color:#596d65;font-size:12px;margin-top:3px}.badge{display:inline-block;padding:5px 9px;border-radius:5px;background:#f2f3f1;color:#4d5c55;font-size:12px}.badge.allowed{background:#e7f5ed;color:#136343}.empty{text-align:center;color:#596d65;padding:35px}.error{color:#a02626} @media(max-width:850px){.stats{grid-template-columns:repeat(2,1fr)}.filters{grid-template-columns:repeat(2,1fr)}}@media(max-width:520px){main{padding:26px 16px}header{padding:16px}header span{display:none}.overview,.panel-heading{align-items:start;flex-direction:column}.panel{padding:18px}.filters{grid-template-columns:1fr}.stats article{padding:14px}.stats strong{font-size:24px}}
+    :host{display:block;color:#192c2a;background:#f5f7f5;min-height:100vh;font-family:system-ui,-apple-system,sans-serif} *{box-sizing:border-box} header{display:flex;align-items:center;gap:22px;padding:20px max(24px,calc((100% - 1200px)/2));background:#fff;border-bottom:1px solid #dce5df}header img{height:auto;max-width:45%}header span{font-size:13px;color:#596d65;border-left:1px solid #dce5df;padding-left:20px}main{max-width:1248px;margin:auto;padding:40px 24px 70px}.overview,.panel-heading{display:flex;align-items:end;justify-content:space-between;gap:20px}.eyebrow{font-size:11px;letter-spacing:.12em;font-weight:700;color:#287263;margin:0 0 8px}h1{font-size:32px;letter-spacing:-.03em;margin:0}h2{font-size:20px;margin:0}.overview p:not(.eyebrow){color:#596d65;margin:8px 0 0}.secondary{background:white;border:1px solid #b7c9bf;border-radius:7px;padding:10px 16px;color:#174c40;font-weight:600;cursor:pointer}.import-panel{background:#fff;border:1px solid #dce5df;border-radius:10px;padding:22px;margin:24px 0 0}.import-panel p:not(.eyebrow){font-size:13px;color:#596d65}.import-controls{display:flex;align-items:end;gap:12px}.import-controls label{max-width:360px}.primary{background:#176c57;color:white;border:1px solid #176c57;border-radius:7px;padding:10px 16px;font-weight:600;cursor:pointer}button:disabled{opacity:.5;cursor:not-allowed}.preview{margin-top:18px}.preview ul{max-height:180px;overflow:auto;font-size:13px}.checkbox-label{display:flex;align-items:center;gap:8px;max-width:360px}.checkbox-label input{flex:none}.mail-preview pre{white-space:pre-wrap;background:#f5f8f6;padding:14px;border-radius:6px;font:inherit}.mail-actions{display:flex;flex-wrap:wrap;gap:8px}.danger{color:#a02626;border-color:#d9a3a3}.import-panel .import-controls+.import-controls{margin-top:12px}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:28px 0}.stats article{background:#fff;border:1px solid #dce5df;border-radius:10px;padding:20px;display:grid;gap:12px}.stats span,.panel-heading span{font-size:13px;color:#596d65}.stats strong{font-size:28px;font-weight:650}.stats strong.date{font-size:18px}.panel{background:#fff;border:1px solid #dce5df;border-radius:10px;padding:24px}.filters{display:grid;grid-template-columns:2fr 1.3fr 1.1fr 1fr 1fr;gap:12px;margin:24px 0}label{display:grid;gap:7px;font-size:12px;font-weight:650}input,select{width:100%;min-height:40px;border:1px solid #bfcfc5;border-radius:6px;padding:8px;background:white;color:#192c2a;font:inherit}input[type=checkbox]{width:18px;min-height:18px;accent-color:#176c57}input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid #178267;outline-offset:2px}.table-wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;min-width:720px;text-align:left;font-size:14px}th{font-size:12px;color:#596d65;background:#f5f8f6}th,td{padding:14px 12px;border-bottom:1px solid #e5ece7}td strong{font-weight:650}.detail{display:block;color:#596d65;font-size:12px;margin-top:3px}.badge{display:inline-block;padding:5px 9px;border-radius:5px;background:#f2f3f1;color:#4d5c55;font-size:12px}.badge.allowed{background:#e7f5ed;color:#136343}.empty{text-align:center;color:#596d65;padding:35px}.error{color:#a02626} @media(max-width:850px){.stats{grid-template-columns:repeat(2,1fr)}.filters{grid-template-columns:repeat(2,1fr)}}@media(max-width:520px){main{padding:26px 16px}header{padding:16px}header span{display:none}.overview,.panel-heading{align-items:start;flex-direction:column}.panel{padding:18px}.filters{grid-template-columns:1fr}.stats article{padding:14px}.stats strong{font-size:24px}}
   `],
 })
 class ContactFlowApp {
@@ -94,6 +106,9 @@ class ContactFlowApp {
   readonly file = signal<File | null>(null); readonly importBusy = signal(false); readonly importMessage = signal('');
   readonly mailLimit = signal(50); readonly phoneClause = signal(false); readonly mailBusy = signal(false);
   readonly mailError = signal(''); readonly mailMessage = signal(''); readonly prepared = signal<PreparedMessage | null>(null);
+  readonly backupPass = signal(''); readonly restorePass = signal(''); readonly backupFile = signal<File | null>(null);
+  readonly restoreConfirm = signal(false); readonly deleteConfirm = signal(false); readonly dataBusy = signal(false);
+  readonly dataError = signal(''); readonly dataMessage = signal('');
   readonly importErrors = signal<string[]>([]); readonly previewToken = signal(''); readonly previewRows = signal<PreviewRow[]>([]);
   constructor() { void this.load(); }
   async load(): Promise<void> {
@@ -162,6 +177,53 @@ class ContactFlowApp {
     } catch { this.prepared.set(null); this.mailError.set('Enregistrement impossible. Vérifiez la sélection et réessayez.'); }
     finally { this.mailBusy.set(false); }
   }
+  setBackupPass(e: Event): void { this.backupPass.set(this.value(e)); }
+  setRestorePass(e: Event): void { this.restorePass.set(this.value(e)); }
+  setRestoreConfirm(e: Event): void { this.restoreConfirm.set(e.target instanceof HTMLInputElement && e.target.checked); }
+  setDeleteConfirm(e: Event): void { this.deleteConfirm.set(e.target instanceof HTMLInputElement && e.target.checked); }
+  chooseBackup(e: Event): void { this.backupFile.set(e.target instanceof HTMLInputElement ? e.target.files?.[0] ?? null : null); }
+  private async errorOf(response: Response, fallback: string): Promise<string> {
+    try { const value: unknown = await response.json(); return typeof value === 'object' && value !== null && 'error' in value && typeof value.error === 'string' ? value.error : fallback; }
+    catch { return fallback; }
+  }
+  private async postJson(url: string, body: unknown): Promise<Response> {
+    return fetch(url, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)});
+  }
+  async downloadBackup(): Promise<void> {
+    this.dataBusy.set(true); this.dataError.set(''); this.dataMessage.set('');
+    try {
+      const response = await this.postJson('/api/backup', {passphrase: this.backupPass()});
+      if (!response.ok) { this.dataError.set(await this.errorOf(response, 'Sauvegarde impossible.')); return; }
+      const name = /filename="([\w.-]+)"/.exec(response.headers.get('Content-Disposition') ?? '')?.[1] ?? 'contactflow.cfbackup';
+      const url = URL.createObjectURL(await response.blob());
+      const link = document.createElement('a'); link.href = url; link.download = name; link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 0);
+      this.backupPass.set(''); this.dataMessage.set('Sauvegarde chiffrée téléchargée.');
+    } catch { this.dataError.set('Sauvegarde impossible. Réessayez.'); }
+    finally { this.dataBusy.set(false); }
+  }
+  async restoreBackup(): Promise<void> {
+    const file = this.backupFile(); if (!file || !this.restoreConfirm()) return;
+    this.dataBusy.set(true); this.dataError.set(''); this.dataMessage.set('');
+    try {
+      const bytes = new Uint8Array(await file.arrayBuffer()); let binary = '';
+      for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+      const response = await this.postJson('/api/restore', {passphrase: this.restorePass(), backup: btoa(binary), confirm: true});
+      if (!response.ok) { this.dataError.set(await this.errorOf(response, 'Restauration impossible.')); return; }
+      this.restorePass.set(''); this.restoreConfirm.set(false); await this.load(); this.dataMessage.set('Sauvegarde restaurée.');
+    } catch { this.dataError.set('Restauration impossible. Réessayez.'); }
+    finally { this.dataBusy.set(false); }
+  }
+  async deleteSelected(): Promise<void> {
+    const ids = [...this.selected()]; if (!ids.length || !this.deleteConfirm()) return;
+    this.dataBusy.set(true); this.dataError.set(''); this.dataMessage.set('');
+    try {
+      const response = await this.postJson('/api/contacts/delete', {ids, confirm: true});
+      if (!response.ok) { this.dataError.set(await this.errorOf(response, 'Suppression impossible.')); return; }
+      this.deleteConfirm.set(false); await this.load(); this.dataMessage.set(`${ids.length} contact(s) supprimé(s).`);
+    } catch { this.dataError.set('Suppression impossible. Réessayez.'); }
+    finally { this.dataBusy.set(false); }
+  }
   get statuses(): string[] { return [...new Set(this.contacts().map(c => c.statut).filter(Boolean))].sort(); }
   get allowedCount(): number { return this.contacts().filter(c => c.eligible === 1).length; }
   get firstDate(): string { return this.dateRange[0] ?? '—'; }
@@ -186,7 +248,7 @@ class ContactFlowApp {
     if (this.mailBusy()) return;
     const next = new Set(this.selected());
     if (event.target instanceof HTMLInputElement && event.target.checked) next.add(id); else next.delete(id);
-    this.selected.set(next); this.prepared.set(null); this.mailMessage.set('');
+    this.selected.set(next); this.prepared.set(null); this.mailMessage.set(''); this.deleteConfirm.set(false);
   }
 }
 

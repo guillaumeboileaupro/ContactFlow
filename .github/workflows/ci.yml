@@ -9,6 +9,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   platform:
     runs-on: ubuntu-24.04
@@ -21,6 +25,8 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
+      - name: Check the workspace policy
+        run: python3 tests/check_workspace.py
       - name: Test and analyze Python
         run: docker build --target test .
       - name: Audit npm dependencies
@@ -35,6 +41,10 @@ jobs:
         run: |
           docker run --rm -v "$PWD:/workspace:ro" "$TRIVY_IMAGE" fs \
             --scanners vuln,secret --include-dev-deps --severity HIGH,CRITICAL --exit-code 1 /workspace
+      - name: Scan the Dockerfile configuration
+        run: |
+          docker run --rm -v "$PWD:/workspace:ro" "$TRIVY_IMAGE" config \
+            --severity HIGH,CRITICAL --exit-code 1 /workspace
       - name: Scan the runtime image
         run: |
           docker save --output "$RUNNER_TEMP/contactflow.tar" contactflow-ci-app
