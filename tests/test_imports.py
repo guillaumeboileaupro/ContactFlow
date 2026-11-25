@@ -2,11 +2,11 @@ import io
 import sqlite3
 
 import pytest
-from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from openpyxl import Workbook
 
-from backend.import_api import CONTENT_TYPE, import_router
+from backend.app import create_app
+from backend.import_api import CONTENT_TYPE
 from backend.imports import (
     HEADERS,
     ImportErrorDetail,
@@ -76,8 +76,7 @@ def test_preview_requires_same_origin_and_confirmation(tmp_path):
         "origin": "http://localhost",
         "content-type": CONTENT_TYPE,
     }
-    app = FastAPI()
-    app.include_router(import_router(database))
+    app = create_app(database, key_file=tmp_path / "key")
     with TestClient(app, base_url="http://localhost") as client:
         assert client.post("/api/import/preview", content=data).status_code == 400
         response = client.post("/api/import/preview", content=data, headers=headers)
@@ -158,3 +157,20 @@ def test_only_literal_oui_allows_eligibility(consent):
     assert not errors
     save_import(connection, rows)
     assert connection.execute("SELECT eligible FROM contacts").fetchone() == (0,)
+
+
+def test_import_rejects_missing_key_without_changing_encrypted_data(tmp_path):
+    database, key = tmp_path / "data", tmp_path / "key"
+    app = create_app(database, key_file=key)
+    headers = {"origin": "http://localhost", "content-type": CONTENT_TYPE}
+    with TestClient(app, base_url="http://localhost") as client:
+        assert client.get("/health").status_code == 200
+        original = database.read_bytes()
+        key.unlink()
+        response = client.post(
+            "/api/import/preview", content=workbook([row()]), headers=headers
+        )
+        assert response.status_code == 503
+        assert client.get("/health").status_code == 503
+        assert database.read_bytes() == original
+        assert not key.exists()

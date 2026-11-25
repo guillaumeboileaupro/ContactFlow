@@ -12,7 +12,7 @@ curl --fail http://127.0.0.1:8080/health
 docker compose down
 ```
 
-L’interface s’ouvre sur [127.0.0.1:8080](http://127.0.0.1:8080/). Angular et l’API partagent cette origine. `GET /health` répond `200` si SQLite est disponible et `503` si la vérification échoue. Le volume Docker conserve le fichier SQLite de socle entre les démarrages. `CONTACTFLOW_PORT` permet de changer le port hôte tout en gardant l’écoute sur `127.0.0.1`.
+L’interface s’ouvre sur [127.0.0.1:8080](http://127.0.0.1:8080/). Angular et l’API partagent cette origine. `GET /health` répond `200` si SQLite est disponible et `503` si la vérification échoue. Le volume `contactflow-data` conserve un instantané SQLite chiffré entre les démarrages ; le volume distinct `contactflow-key` conserve sa clé. `CONTACTFLOW_PORT` permet de changer le port hôte tout en gardant l’écoute sur `127.0.0.1`.
 
 ## Vérification de T01
 
@@ -33,4 +33,10 @@ docker load --input contactflow.tar
 docker compose -p contactflow-ci up --no-build --pull never --wait
 ```
 
-Utiliser uniquement des données synthétiques à ce stade. Le schéma métier et les migrations sont prévus dans T02. Les contrôles de sauvegarde, de restauration et de suppression sont prévus dans T05.
+## Import et stockage sécurisé
+
+L’API accepte les neuf colonnes définies dans `SPEC.md`. Un classeur XLSX est envoyé à `POST /api/import/preview` comme corps brut, avec son type MIME XLSX et un en-tête `Origin` correspondant à l’origine locale. Une prévisualisation valide retourne un jeton à usage unique ; `POST /api/import/confirm` reçoit le même fichier et ce jeton dans `X-ContactFlow-Preview`. La prévisualisation ne modifie pas les contacts. Les erreurs empêchent la confirmation. L’interface d’import est prévue dans T03.
+
+SQLite fonctionne en mémoire ; son instantané est chiffré avec AES-256-GCM par la bibliothèque `cryptography` avant toute écriture. Une clé aléatoire est créée automatiquement avec les permissions 0600 dans le volume de clé, séparé du volume de données. L’application refuse l’accès si une base existe et que sa clé est absente, invalide ou incorrecte. Ne supprimez pas le volume de clé : sans elle, les données chiffrées sont irrécupérables. `docker compose down --volumes` supprime les deux volumes ; la commande de vérification ci-dessus doit uniquement viser un projet de test jetable.
+
+Les deux volumes restent accessibles à l’administrateur de la machine ; un vol qui emporte à la fois les données et la clé n’est pas empêché par cette séparation. Protégez la machine et ses volumes. Utiliser uniquement des données synthétiques à ce stade. Les sauvegardes chiffrées, leur restauration et la suppression restent prévues dans T05.

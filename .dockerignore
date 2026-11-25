@@ -11,9 +11,11 @@
 !backend/app.py
 !backend/import_api.py
 !backend/imports.py
+!backend/secure_storage.py
 !pyproject.toml
 !uv.lock
 !tests/
 !tests/test_app.py
 !tests/test_imports.py
+!tests/test_secure_storage.py
 !tests/smoke.py

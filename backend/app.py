@@ -1,6 +1,4 @@
 import logging
-import sqlite3
-from contextlib import closing
 from pathlib import Path
 
 from fastapi import FastAPI
@@ -8,10 +6,17 @@ from fastapi.responses import JSONResponse
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 from starlette.staticfiles import StaticFiles
 
+from backend.import_api import import_router
+from backend.imports import migrate
+from backend.secure_storage import SecureStorage, StorageUnavailable
+
 logger = logging.getLogger(__name__)
 
 
-def create_app(database: Path, web_root: Path | None = None) -> FastAPI:
+def create_app(
+    database: Path, web_root: Path | None = None, key_file: Path | None = None
+) -> FastAPI:
+    storage = SecureStorage(database, key_file or database.with_suffix(".key"))
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
     app.add_middleware(
         TrustedHostMiddleware,
@@ -21,12 +26,14 @@ def create_app(database: Path, web_root: Path | None = None) -> FastAPI:
     @app.get("/health")
     def health() -> JSONResponse:
         try:
-            with closing(sqlite3.connect(database, timeout=1)) as connection:
-                connection.execute("PRAGMA user_version").fetchone()
-        except sqlite3.Error:
+            with storage.open(write=not database.exists()) as connection:
+                migrate(connection)
+        except StorageUnavailable:
             logger.warning("SQLite health check failed")
             return JSONResponse({"status": "unavailable"}, status_code=503)
         return JSONResponse({"status": "ok"})
+
+    app.include_router(import_router(storage))
 
     if web_root is not None:
         app.mount("/", StaticFiles(directory=web_root, html=True))
@@ -36,6 +43,7 @@ def create_app(database: Path, web_root: Path | None = None) -> FastAPI:
 
 def production_app() -> FastAPI:
     return create_app(
-        Path("/var/lib/contactflow/contactflow.sqlite3"),
+        Path("/var/lib/contactflow/contactflow.encrypted"),
         Path("/opt/contactflow/web"),
+        Path("/var/lib/contactflow-keys/storage.key"),
     )

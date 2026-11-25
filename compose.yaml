@@ -5,6 +5,7 @@ services:
       - "127.0.0.1:${CONTACTFLOW_PORT:-8080}:8080"
     volumes:
       - contactflow-data:/var/lib/contactflow
+      - contactflow-key:/var/lib/contactflow-keys
     read_only: true
     security_opt:
       - no-new-privileges:true
@@ -13,3 +14,4 @@ services:
 
 volumes:
   contactflow-data:
+  contactflow-key:

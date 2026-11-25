@@ -32,7 +32,7 @@ RUN apk add --no-cache krb5-libs=1.22.3-r0
 COPY --from=dependencies /opt/contactflow/.venv ./.venv
 COPY backend ./backend
 COPY --from=frontend /build/dist/contactflow/browser ./web
-RUN install -d -m 0700 -o 10001 -g 10001 /var/lib/contactflow
+RUN install -d -m 0700 -o 10001 -g 10001 /var/lib/contactflow /var/lib/contactflow-keys
 USER 10001:10001
 HEALTHCHECK --interval=5s --timeout=3s --start-period=5s \
     CMD ["python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8080/health', timeout=2).close()"]

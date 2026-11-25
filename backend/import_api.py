@@ -2,9 +2,6 @@
 
 import hashlib
 import secrets
-import sqlite3
-from contextlib import closing
-from pathlib import Path
 from urllib.parse import urlsplit
 
 from fastapi import APIRouter, Request
@@ -17,11 +14,12 @@ from backend.imports import (
     parse_workbook,
     save_import,
 )
+from backend.secure_storage import SecureStorage, StorageUnavailable
 
 CONTENT_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
 
-def import_router(database: Path) -> APIRouter:
+def import_router(storage: SecureStorage) -> APIRouter:
     router = APIRouter()
     previews: dict[str, str] = {}
 
@@ -50,6 +48,12 @@ def import_router(database: Path) -> APIRouter:
         try:
             data = await read_request(request)
             rows, errors = parse_workbook(data)
+            with storage.open() as connection:
+                migrate(connection)
+        except StorageUnavailable:
+            return JSONResponse(
+                {"error": "Stockage sécurisé indisponible."}, status_code=503
+            )
         except ImportErrorDetail as exc:
             return JSONResponse({"error": str(exc)}, status_code=400)
         token = None
@@ -72,13 +76,12 @@ def import_router(database: Path) -> APIRouter:
             rows, errors = parse_workbook(data)
             if errors or not rows:
                 raise ImportErrorDetail("Le fichier contient des erreurs.")
-            with closing(sqlite3.connect(database, timeout=1)) as connection:
-                connection.execute("PRAGMA foreign_keys = ON")
+            with storage.open(write=True) as connection:
                 migrate(connection)
                 save_import(connection, rows)
         except ImportErrorDetail as exc:
             return JSONResponse({"error": str(exc)}, status_code=400)
-        except sqlite3.Error:
+        except StorageUnavailable:
             return JSONResponse({"error": "Import indisponible."}, status_code=503)
         return JSONResponse({"imported": len(rows)})
 
