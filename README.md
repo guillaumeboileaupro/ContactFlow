@@ -1,5 +1,7 @@
 # ContactFlow
 
+![ContactFlow](frontend/src/assets/logo.svg)
+
 Application locale mono-utilisateur de gestion des contacts et de préparation de communications administratives. Le socle T01 réunit Angular, FastAPI et SQLite. Le projet prévoit un envoi manuel dans Proton webmail.
 
 ## Démarrage
