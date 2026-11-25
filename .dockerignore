@@ -9,8 +9,11 @@
 !frontend/src/main.ts
 !backend/
 !backend/app.py
+!backend/import_api.py
+!backend/imports.py
 !pyproject.toml
 !uv.lock
 !tests/
 !tests/test_app.py
+!tests/test_imports.py
 !tests/smoke.py

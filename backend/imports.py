@@ -1,0 +1,166 @@
+"""Validation and transactional import of synthetic or user-supplied workbooks."""
+
+import io
+import re
+import sqlite3
+import zipfile
+from datetime import datetime
+
+from defusedxml.common import DefusedXmlException
+from defusedxml.ElementTree import ParseError
+from openpyxl import load_workbook
+
+HEADERS = (
+    "Statut",
+    "Pseudo",
+    "Nom",
+    "Prénom",
+    "E-mail",
+    "Téléphone",
+    "Adresse",
+    "Membre depuis le",
+    "Abonnement à l’actualité du groupe",
+)
+MAX_FILE = 5 * 1024 * 1024
+MAX_EXPANDED = 40 * 1024 * 1024
+MAX_ROWS = 10000
+EMAIL = re.compile(r"^[^\s@]+@[^\s@]+\.[^\s@]+$")
+
+
+class ImportErrorDetail(ValueError):
+    """A safe validation error without contact values."""
+
+
+def parse_workbook(data: bytes) -> tuple[list[dict[str, str]], list[str]]:
+    if not data or len(data) > MAX_FILE:
+        raise ImportErrorDetail("Fichier vide ou trop volumineux.")
+    try:
+        with zipfile.ZipFile(io.BytesIO(data)) as archive:
+            entries = archive.infolist()
+            if (
+                len(entries) > 1000
+                or sum(x.file_size for x in entries) > MAX_EXPANDED
+                or any(x.flag_bits & 1 for x in entries)
+            ):
+                raise ImportErrorDetail("Archive XLSX trop volumineuse ou chiffrée.")
+            if any("vbaproject" in x.filename.lower() for x in entries):
+                raise ImportErrorDetail("Les macros sont interdites.")
+        workbook = load_workbook(
+            io.BytesIO(data), read_only=True, data_only=False, keep_links=False
+        )
+    except ImportErrorDetail:
+        raise
+    except (
+        zipfile.BadZipFile,
+        OSError,
+        ValueError,
+        KeyError,
+        ParseError,
+        DefusedXmlException,
+    ) as exc:
+        raise ImportErrorDetail("Fichier XLSX invalide.") from exc
+    try:
+        if len(workbook.worksheets) != 1:
+            raise ImportErrorDetail("Le classeur doit contenir une seule feuille.")
+        sheet = workbook.worksheets[0]
+        if sheet.max_column and sheet.max_column > len(HEADERS):
+            raise ImportErrorDetail("Nombre de colonnes invalide.")
+        if sheet.max_row and sheet.max_row > MAX_ROWS + 1:
+            raise ImportErrorDetail("Trop de lignes.")
+        rows = sheet.iter_rows()
+        header = next(rows, None)
+        if header is None:
+            raise ImportErrorDetail("En-têtes absents.")
+        actual = [cell.value for cell in header]
+        actual = [
+            x.replace("l'actualité", "l’actualité") if isinstance(x, str) else x
+            for x in actual
+        ]
+        if tuple(actual) != HEADERS:
+            raise ImportErrorDetail(
+                "En-têtes manquants, ambigus ou dans le mauvais ordre."
+            )
+        valid = []
+        errors = []
+        for number, cells in enumerate(rows, start=2):
+            if number > MAX_ROWS + 1:
+                raise ImportErrorDetail("Trop de lignes.")
+            if all(c.value is None for c in cells):
+                continue
+            if len(cells) != len(HEADERS) or any(c.data_type == "f" for c in cells):
+                errors.append(
+                    f"Ligne {number} : formule ou nombre de colonnes invalide."
+                )
+                continue
+            values = [c.value if c.value is not None else "" for c in cells]
+            if any(not isinstance(x, str) for x in values):
+                errors.append(
+                    f"Ligne {number} : toutes les valeurs doivent être du texte."
+                )
+                continue
+            email = values[4].strip().casefold()
+            try:
+                stamp = datetime.fromisoformat(values[7])
+                if stamp.tzinfo is None or stamp.utcoffset() is None:
+                    raise ValueError
+            except ValueError:
+                errors.append(f"Ligne {number} : date ISO avec fuseau requise.")
+                continue
+            if not EMAIL.fullmatch(email):
+                errors.append(f"Ligne {number} : adresse électronique invalide.")
+                continue
+            valid.append(dict(zip(HEADERS, values, strict=True)) | {"email_key": email})
+        return valid, errors
+    except (zipfile.BadZipFile, ParseError, DefusedXmlException) as exc:
+        raise ImportErrorDetail("Fichier XLSX invalide.") from exc
+    finally:
+        workbook.close()
+
+
+def migrate(connection: sqlite3.Connection) -> None:
+    version = connection.execute("PRAGMA user_version").fetchone()[0]
+    if version > 1:
+        raise ImportErrorDetail("Version de base non prise en charge.")
+    if version == 0:
+        with connection:
+            connection.execute("BEGIN IMMEDIATE")
+            connection.execute("""CREATE TABLE IF NOT EXISTS contacts (
+                id INTEGER PRIMARY KEY, email_key TEXT NOT NULL UNIQUE,
+                opted_out INTEGER NOT NULL DEFAULT 0 CHECK (opted_out IN (0, 1)),
+                eligible INTEGER NOT NULL DEFAULT 0 CHECK (eligible IN (0, 1)))""")
+            connection.execute("""CREATE TABLE IF NOT EXISTS contact_history (
+                id INTEGER PRIMARY KEY,
+                contact_id INTEGER NOT NULL REFERENCES contacts(id),
+                imported_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                statut TEXT NOT NULL, pseudo TEXT NOT NULL, nom TEXT NOT NULL,
+                prenom TEXT NOT NULL, email TEXT NOT NULL, telephone TEXT NOT NULL,
+                adresse TEXT NOT NULL, registered_at TEXT NOT NULL,
+                consent TEXT NOT NULL)""")
+            connection.execute("PRAGMA user_version = 1")
+
+
+def save_import(connection: sqlite3.Connection, rows: list[dict[str, str]]) -> None:
+    denied = {row["email_key"] for row in rows if row[HEADERS[8]] != "Oui"}
+    with connection:
+        for row in rows:
+            key = row["email_key"]
+            consent = row[HEADERS[8]].strip().casefold()
+            yes = key not in denied
+            opted_out = consent == "non"
+            connection.execute(
+                "INSERT INTO contacts(email_key, opted_out, eligible) VALUES (?, ?, ?) "
+                "ON CONFLICT(email_key) DO UPDATE SET "
+                "opted_out = MAX(opted_out, excluded.opted_out), "
+                "eligible = CASE WHEN opted_out = 1 OR excluded.opted_out = 1 "
+                "THEN 0 ELSE excluded.eligible END",
+                (key, int(opted_out), int(yes)),
+            )
+            contact_id = connection.execute(
+                "SELECT id FROM contacts WHERE email_key = ?", (key,)
+            ).fetchone()[0]
+            connection.execute(
+                "INSERT INTO contact_history (contact_id, statut, pseudo, nom, prenom, "
+                "email, telephone, adresse, registered_at, consent) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (contact_id, *(row[header] for header in HEADERS)),
+            )
