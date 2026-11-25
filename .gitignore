@@ -22,3 +22,5 @@ coverage/
 .test-tmp/
 
 .npm-cache/
+
+graphify-out/
