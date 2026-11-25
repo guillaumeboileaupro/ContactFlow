@@ -14,3 +14,7 @@ node_modules/
 __pycache__/
 dist/
 coverage/
+
+.angular/
+.pytest_cache/
+.ruff_cache/
