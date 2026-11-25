@@ -11,13 +11,13 @@ function isPreviewRow(value: unknown): value is PreviewRow {
 
 interface Contact {
   id: number; eligible: number; statut: string; pseudo: string; nom: string;
-  prenom: string; email: string; telephone: string; adresse: string; registered_at: string;
+  prenom: string; email: string; telephone: string; adresse: string; registered_at: string; registered_date: string;
 }
 
 function isContact(value: unknown): value is Contact {
   if (typeof value !== 'object' || value === null) return false;
   const item: Record<string, unknown> = Object.fromEntries(Object.entries(value));
-  const fields = ['statut', 'pseudo', 'nom', 'prenom', 'email', 'telephone', 'adresse', 'registered_at'];
+  const fields = ['statut', 'pseudo', 'nom', 'prenom', 'email', 'telephone', 'adresse', 'registered_at', 'registered_date'];
   return Number.isInteger(item['id']) && (item['eligible'] === 0 || item['eligible'] === 1)
     && fields.every(field => typeof item[field] === 'string');
 }
@@ -60,7 +60,7 @@ function isContact(value: unknown): value is Contact {
           @for (contact of filtered; track contact.id) {
             <tr><td><input type="checkbox" [checked]="selected().has(contact.id)" (change)="toggle(contact.id, $event)" [attr.aria-label]="'Sélectionner ' + contact.email"></td>
               <td><strong>{{ fullName(contact) }}</strong><span class="detail">{{ contact.email }}</span>@if (contact.telephone) { <span class="detail">{{ contact.telephone }}</span> }</td>
-              <td>{{ contact.statut || '—' }}</td><td>{{ displayDate(contact.registered_at) }}</td><td><span class="badge" [class.allowed]="contact.eligible === 1">{{ contact.eligible === 1 ? 'Autorisé' : 'Non autorisé' }}</span></td></tr>
+              <td>{{ contact.statut || '—' }}</td><td>{{ contact.registered_date }}</td><td><span class="badge" [class.allowed]="contact.eligible === 1">{{ contact.eligible === 1 ? 'Autorisé' : 'Non autorisé' }}</span></td></tr>
           } @empty { <tr><td colspan="5" class="empty">{{ loading() ? 'Chargement…' : 'Aucun contact ne correspond à ces critères.' }}</td></tr> }
         </tbody></table></div>
       </section>
@@ -120,18 +120,17 @@ class ContactFlowApp {
   get allowedCount(): number { return this.contacts().filter(c => c.eligible === 1).length; }
   get firstDate(): string { return this.dateRange[0] ?? '—'; }
   get lastDate(): string { return this.dateRange.at(-1) ?? '—'; }
-  get dateRange(): string[] { return this.contacts().map(c => this.displayDate(c.registered_at)).sort(); }
+  get dateRange(): string[] { return this.contacts().map(c => c.registered_date).sort(); }
   get filtered(): Contact[] {
     const q = this.query().trim().toLocaleLowerCase();
     return this.contacts().filter(c => {
-      const d = this.displayDate(c.registered_at);
+      const d = c.registered_date;
       return (!q || [c.nom,c.prenom,c.pseudo,c.email].some(v => v.toLocaleLowerCase().includes(q)))
         && (!this.status() || c.statut === this.status())
         && (!this.consent() || (this.consent() === 'yes') === (c.eligible === 1))
         && (!this.from() || d >= this.from()) && (!this.until() || d <= this.until());
     });
   }
-  displayDate(value: string): string { return value.slice(0, 10); }
   fullName(c: Contact): string { return [c.prenom, c.nom].filter(Boolean).join(' ') || c.pseudo || 'Sans nom'; }
   private value(e: Event): string { return e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement ? e.target.value : ''; }
   setQuery(e: Event): void { this.query.set(this.value(e)); } setStatus(e: Event): void { this.status.set(this.value(e)); }

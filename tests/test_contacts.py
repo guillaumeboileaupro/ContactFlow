@@ -41,3 +41,22 @@ def test_empty_contacts(tmp_path: Path) -> None:
     app = create_app(tmp_path / "data", key_file=tmp_path / "key")
     with TestClient(app, base_url="http://localhost") as client:
         assert client.get("/api/contacts").json() == {"contacts": []}
+
+
+def test_basic_and_week_date_are_normalized(tmp_path: Path) -> None:
+    database, key = tmp_path / "data", tmp_path / "key"
+    storage = SecureStorage(database, key)
+    first = row("basic@example.test")
+    first[7] = "20251209T14:33:03+01:00"
+    second = row("week@example.test")
+    second[7] = "2025-W50-2T14:33:03+01:00"
+    rows, errors = parse_workbook(workbook([first, second]))
+    assert not errors
+    with storage.open(write=True) as connection:
+        migrate(connection)
+        save_import(connection, rows)
+    with TestClient(
+        create_app(database, key_file=key), base_url="http://localhost"
+    ) as client:
+        contacts = client.get("/api/contacts").json()["contacts"]
+        assert {contact["registered_date"] for contact in contacts} == {"2025-12-09"}

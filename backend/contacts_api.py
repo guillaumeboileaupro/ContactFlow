@@ -1,6 +1,7 @@
 """Read-only administrative contacts and aggregate statistics."""
 
 import sqlite3
+from datetime import datetime
 
 from fastapi import APIRouter
 from fastapi.responses import JSONResponse
@@ -27,7 +28,17 @@ def contacts_router(storage: SecureStorage) -> APIRouter:
                     JOIN contact_history AS h ON h.id = latest.id
                     ORDER BY h.registered_at DESC, c.id
                 """).fetchall()
-                result = [dict(record) for record in records]
+                result = [
+                    dict(record)
+                    | {
+                        "registered_date": datetime.fromisoformat(
+                            record["registered_at"]
+                        )
+                        .date()
+                        .isoformat()
+                    }
+                    for record in records
+                ]
         except StorageUnavailable:
             return JSONResponse(
                 {"error": "Stockage sécurisé indisponible."},
