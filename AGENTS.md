@@ -1,3 +1,7 @@
 # Agent rules
 
 Read SPEC.md, SECURITY.md, DEV_PLAN.md and TODO.md before editing. Use the matching .agents/skills skill. One implementation agent per PR; independent review by the other agent. One task per branch and PR. Never force push, merge with failing CI, or bypass security checks. Human approves merges. Record estimated and actual time, tests, limitations and PR in TODO.md. Use synthetic fixtures only; never access real imports, local databases, credentials or mail accounts. No automated sending or browser automation. Keep scope to contact administration and neutral service communications; no political profiling or persuasion. Update docs and tests with each change. Do not fabricate test results.
+
+## Exclusive project workspace and delivery rules
+
+Perform all development workflows and create all working files and directories exclusively inside the existing authorized main ContactFlow repository directory. Do not create external worktrees, clones, secondary repositories, or working files or directories outside the repository; do not modify neighboring projects or bypass these restrictions. One implementation agent per PR and one branch per task. No force push, AI attribution in commits, or weakening of security controls. Merges require independent review, green CI, and explicit human approval. Run `python3 tests/check_workspace.py` before implementation and before handoff; investigate any failure without bypassing it.

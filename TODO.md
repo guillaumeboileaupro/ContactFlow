@@ -19,3 +19,7 @@ Le temps réel mesure le délai entre l’inspection Git initiale et la prépara
 - Trivy a contrôlé les secrets, les verrous (y compris les dépendances de développement) et l’image d’exécution. Aucune alerte élevée ou critique sur le résultat final. Le paquet Kerberos correctif est épinglé dans l’image Alpine.
 - Le smoke test HTTP vérifie la livraison des fichiers Angular. L’exécution du rendu dans un navigateur relève des tests de bout en bout prévus en T06.
 - [État de la CI GitHub et de la livraison](https://github.com/guillaumeboileaupro/ContactFlow/pull/2/checks). Revue indépendante Claude Code et approbation humaine attendues.
+
+## Workspace correction · 25 novembre 2026
+
+T01 worktree `ContactFlow-t01` was clean, including untracked and ignored files; its HEAD `fbeb3534fd2d3b563daeb77894a11a106b0e8b40` matched the remote tracking branch. It was removed and the existing T01 branch checked out in the main repository. PR #2 remains in review; no merge was performed. Workspace policy documentation and its local check are pending independent review. Correction estimate and actual time: not measured. CI for these uncommitted changes: not run.
