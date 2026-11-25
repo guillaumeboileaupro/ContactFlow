@@ -5,7 +5,7 @@ import { bootstrapApplication } from '@angular/platform-browser';
   selector: 'contactflow-root',
   template: `
     <main>
-      <h1>ContactFlow</h1>
+      <h1><img src="assets/logo.svg" alt="ContactFlow" width="300" style="max-width: 100%; height: auto;"></h1>
       <p>Gestion locale des contacts</p>
     </main>
   `,

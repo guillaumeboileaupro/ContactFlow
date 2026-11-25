@@ -14,6 +14,7 @@
             "browser": "src/main.ts",
             "tsConfig": "tsconfig.json",
             "outputPath": "dist/contactflow",
+            "assets": [{ "glob": "**/*", "input": "src/assets", "output": "assets" }],
             "optimization": true,
             "sourceMap": false
           }
