@@ -7,7 +7,7 @@
 | T03 | Codex | 3h | 1 min 26 s measured to local checks; CI excluded | Fusionnée | [#6](https://github.com/guillaumeboileaupro/ContactFlow/pull/6) | 26 tests Python, build Angular, Ruff et Bandit réussis localement |
 | T04 | Codex | 3h | 2 min 44 s measured to local checks; CI excluded | Fusionnée | [#7](https://github.com/guillaumeboileaupro/ContactFlow/pull/7) | 32 tests synthétiques, Ruff, Bandit et build Angular réussis localement |
 | T05 | Claude Code | 3h | 12 min 36 s measured to local checks, T04 merge wait included; CI excluded | Fusionnée sans revue indépendante (autorisation humaine explicite) | [#8](https://github.com/guillaumeboileaupro/ContactFlow/pull/8) | 38 tests synthétiques, Ruff, Bandit, build Angular, smoke Compose et scans Trivy réussis localement |
-| T06 | Claude Code | 3h | 7 min 0 s measured to local checks; CI excluded | En revue | PR pending | 42 tests Python dont 4 statiques (traductions, contrastes), Ruff, Bandit, build Angular, étape Docker `test`, smoke Compose, Trivy `fs` et `config` réussis localement ; recette manuelle non exécutée |
+| T06 | Claude Code | 3h | 7 min 0 s measured to local checks; CI excluded | En revue | [#9](https://github.com/guillaumeboileaupro/ContactFlow/pull/9) | 42 tests Python dont 4 statiques (traductions, contrastes), Ruff, Bandit, build Angular, étape Docker `test`, smoke Compose, Trivy `fs` et `config` réussis localement ; recette manuelle non exécutée |
 
 ## T01 · Vérifications du 25 novembre 2026
 
