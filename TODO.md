@@ -6,7 +6,7 @@
 | T02 | Codex | 3h | Previous sessions unmeasured; current session 4 min 25 s to dependency retest | Fusionnée | [#5](https://github.com/guillaumeboileaupro/ContactFlow/pull/5) | 23 synthetic tests, Ruff and Bandit pass locally; CI verte sur e6722bb |
 | T03 | Codex | 3h | 1 min 26 s measured to local checks; CI excluded | Fusionnée | [#6](https://github.com/guillaumeboileaupro/ContactFlow/pull/6) | 26 tests Python, build Angular, Ruff et Bandit réussis localement |
 | T04 | Codex | 3h | 2 min 44 s measured to local checks; CI excluded | Fusionnée | [#7](https://github.com/guillaumeboileaupro/ContactFlow/pull/7) | 32 tests synthétiques, Ruff, Bandit et build Angular réussis localement |
-| T05 | Claude Code | 3h | 12 min 36 s measured to local checks, T04 merge wait included; CI excluded | En revue | PR pending | 38 tests synthétiques, Ruff, Bandit, build Angular, smoke Compose et scans Trivy réussis localement |
+| T05 | Claude Code | 3h | 12 min 36 s measured to local checks, T04 merge wait included; CI excluded | En revue | [#8](https://github.com/guillaumeboileaupro/ContactFlow/pull/8) | 38 tests synthétiques, Ruff, Bandit, build Angular, smoke Compose et scans Trivy réussis localement |
 | T06 | Codex | 3h | | Blocked T05 | | Pending |
 
 ## T01 · Vérifications du 25 novembre 2026
