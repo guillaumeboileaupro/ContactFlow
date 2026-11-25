@@ -3,8 +3,8 @@
 | ID | Owner | Estimate | Actual | Status | PR | Tests |
 |---|---|---|---|---|---|---|
 | T01 | Codex | 2h | 23 min 44 s | Fusionnée | [#2](https://github.com/guillaumeboileaupro/ContactFlow/pull/2) | 3 tests Python, build Angular, smoke Compose et contrôles de sécurité locaux réussis |
-| T02 | Codex | 3h | Previous sessions unmeasured; current session 4 min 25 s to dependency retest | Fusionnée | [#5](https://github.com/guillaumeboileaupro/ContactFlow/pull/5) | 23 synthetic tests, Ruff and Bandit pass locally; CI pending |
-| T03 | Codex | 3h | 1 min 26 s measured to local checks; CI excluded | En cours | PR en préparation | 25 tests Python, build Angular, Ruff et Bandit réussis localement |
+| T02 | Codex | 3h | Previous sessions unmeasured; current session 4 min 25 s to dependency retest | Fusionnée | [#5](https://github.com/guillaumeboileaupro/ContactFlow/pull/5) | 23 synthetic tests, Ruff and Bandit pass locally; CI verte sur e6722bb |
+| T03 | Codex | 3h | 1 min 26 s measured to local checks; CI excluded | En cours | [#6](https://github.com/guillaumeboileaupro/ContactFlow/pull/6) | 25 tests Python, build Angular, Ruff et Bandit réussis localement |
 | T04 | Codex | 3h | | Blocked T03 | | Pending |
 | T05 | Codex | 3h | | Blocked T04 | | Pending |
 | T06 | Codex | 3h | | Blocked T05 | | Pending |
@@ -34,4 +34,4 @@ Deux anomalies de revue ont été reproduites puis corrigées : dimensions XLSX 
 
 ## T03 · Vérifications locales
 
-Répertoire chiffré en lecture, recherche, filtres administratifs, dates, sélection manuelle et parcours de prévisualisation XLSX. Les 25 tests Python synthétiques, Ruff, Bandit et le build Angular passent localement. Aucun test navigateur automatisé : les règles du projet l’interdisent ; les interactions réelles et l’accessibilité manuelle restent à vérifier. CI et revue indépendante à venir. Temps mesuré depuis l’inspection des outils jusqu’aux contrôles locaux : 1 min 26 s, hors attente CI ; cette durée ne couvre pas la préparation antérieure.
+Répertoire chiffré en lecture, recherche, filtres administratifs, dates, sélection manuelle et parcours de prévisualisation XLSX. Les 25 tests Python synthétiques, Ruff, Bandit et le build Angular passent localement. Aucun test navigateur automatisé : les règles du projet l’interdisent ; les interactions réelles et l’accessibilité manuelle restent à vérifier. CI à vérifier sur la PR #6 ; revue indépendante attendue. Temps mesuré depuis l’inspection des outils jusqu’aux contrôles locaux : 1 min 26 s, hors attente CI ; cette durée ne couvre pas la préparation antérieure.
