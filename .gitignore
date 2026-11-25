@@ -1,0 +1,16 @@
+.env
+.env.*
+!.env.example
+*.xlsx
+*.xls
+*.csv
+*.sqlite*
+*.db*
+data/
+imports/
+backups/
+node_modules/
+.venv/
+__pycache__/
+dist/
+coverage/

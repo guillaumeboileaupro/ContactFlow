@@ -1,0 +1,3 @@
+# Agent rules
+
+Read SPEC.md, SECURITY.md, DEV_PLAN.md and TODO.md before editing. Use the matching .agents/skills skill. One implementation agent per PR; independent review by the other agent. One task per branch and PR. Never force push, merge with failing CI, or bypass security checks. Human approves merges. Record estimated and actual time, tests, limitations and PR in TODO.md. Use synthetic fixtures only; never access real imports, local databases, credentials or mail accounts. No automated sending or browser automation. Keep scope to contact administration and neutral service communications; no political profiling or persuasion. Update docs and tests with each change. Do not fabricate test results.
