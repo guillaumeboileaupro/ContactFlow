@@ -174,3 +174,57 @@ def test_import_rejects_missing_key_without_changing_encrypted_data(tmp_path):
         assert client.get("/health").status_code == 503
         assert database.read_bytes() == original
         assert not key.exists()
+
+
+def rewrite_sheet(data, before, after):
+    import zipfile
+
+    result = io.BytesIO()
+    with (
+        zipfile.ZipFile(io.BytesIO(data)) as source,
+        zipfile.ZipFile(result, "w") as target,
+    ):
+        for entry in source.infolist():
+            content = source.read(entry)
+            if entry.filename == "xl/worksheets/sheet1.xml":
+                assert before in content
+                content = content.replace(before, after, 1)
+            target.writestr(entry, content)
+    return result.getvalue()
+
+
+def test_understated_dimensions_rejected_before_consent_is_lost():
+    source = workbook([row(consent="Oui"), row(consent="Non")])
+    damaged = rewrite_sheet(source, b'ref="A1:I3"', b'ref="A1:I2"')
+    with pytest.raises(ImportErrorDetail):
+        parse_workbook(damaged)
+
+
+def test_bad_numeric_cell_returns_safe_error_without_value(tmp_path):
+    source = workbook([row()])
+    damaged = rewrite_sheet(
+        source,
+        b'<c r="B2" t="inlineStr"><is><t>demo</t></is></c>',
+        b'<c r="B2" t="n"><v>private-synthetic-marker</v></c>',
+    )
+    with pytest.raises(ImportErrorDetail) as error:
+        parse_workbook(damaged)
+    assert "private-synthetic-marker" not in str(error.value)
+    with TestClient(
+        create_app(tmp_path / "data", key_file=tmp_path / "key"),
+        base_url="http://localhost",
+    ) as client:
+        response = client.post(
+            "/api/import/preview",
+            content=damaged,
+            headers={"origin": "http://localhost", "content-type": CONTENT_TYPE},
+        )
+        assert response.status_code == 400
+        assert "private-synthetic-marker" not in response.text
+
+
+def test_invalid_cell_coordinate_is_a_safe_validation_error():
+    source = workbook([row()])
+    damaged = rewrite_sheet(source, b'r="B2"', b'r="bad-coordinate"')
+    with pytest.raises(ImportErrorDetail):
+        parse_workbook(damaged)

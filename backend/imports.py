@@ -8,7 +8,10 @@ from datetime import datetime
 
 from defusedxml.common import DefusedXmlException
 from defusedxml.ElementTree import ParseError
+from defusedxml.ElementTree import iterparse as safe_iterparse
 from openpyxl import load_workbook
+from openpyxl.utils.cell import column_index_from_string, coordinate_from_string
+from openpyxl.utils.exceptions import CellCoordinatesException
 
 HEADERS = (
     "Statut",
@@ -29,6 +32,30 @@ EMAIL = re.compile(r"^[^\s@]+@[^\s@]+\.[^\s@]+$")
 
 class ImportErrorDetail(ValueError):
     """A safe validation error without contact values."""
+
+
+def validate_populated_range(sheet, data: bytes) -> int:
+    """Check actual XML coordinates before openpyxl applies worksheet dimensions."""
+    last_row = 0
+    declared_row, declared_column = sheet.max_row, sheet.max_column
+    with zipfile.ZipFile(io.BytesIO(data)) as archive:
+        with archive.open(sheet._worksheet_path) as source:
+            for _, element in safe_iterparse(source, events=("end",)):
+                if (
+                    element.tag
+                    == "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}c"
+                ):
+                    column, row = coordinate_from_string(element.attrib["r"])
+                    column_number = column_index_from_string(column)
+                    if row > MAX_ROWS + 1 or column_number > len(HEADERS):
+                        raise ImportErrorDetail("Dimensions du classeur trop grandes.")
+                    if (declared_row and row > declared_row) or (
+                        declared_column and column_number > declared_column
+                    ):
+                        raise ImportErrorDetail("Dimensions du classeur incohérentes.")
+                    last_row = max(last_row, row)
+                element.clear()
+    return last_row
 
 
 def parse_workbook(data: bytes) -> tuple[list[dict[str, str]], list[str]]:
@@ -67,7 +94,9 @@ def parse_workbook(data: bytes) -> tuple[list[dict[str, str]], list[str]]:
             raise ImportErrorDetail("Nombre de colonnes invalide.")
         if sheet.max_row and sheet.max_row > MAX_ROWS + 1:
             raise ImportErrorDetail("Trop de lignes.")
-        rows = sheet.iter_rows()
+        last_row = validate_populated_range(sheet, data)
+        sheet.reset_dimensions()
+        rows = sheet.iter_rows(max_row=last_row, max_col=len(HEADERS))
         header = next(rows, None)
         if header is None:
             raise ImportErrorDetail("En-têtes absents.")
@@ -111,8 +140,19 @@ def parse_workbook(data: bytes) -> tuple[list[dict[str, str]], list[str]]:
                 continue
             valid.append(dict(zip(HEADERS, values, strict=True)) | {"email_key": email})
         return valid, errors
-    except (zipfile.BadZipFile, ParseError, DefusedXmlException) as exc:
-        raise ImportErrorDetail("Fichier XLSX invalide.") from exc
+    except ImportErrorDetail:
+        raise
+    except (
+        zipfile.BadZipFile,
+        ParseError,
+        DefusedXmlException,
+        ValueError,
+        KeyError,
+        TypeError,
+        OverflowError,
+        CellCoordinatesException,
+    ):
+        raise ImportErrorDetail("Fichier XLSX invalide.") from None
     finally:
         workbook.close()
 
