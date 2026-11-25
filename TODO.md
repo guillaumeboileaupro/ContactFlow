@@ -6,8 +6,8 @@
 | T02 | Codex | 3h | Previous sessions unmeasured; current session 4 min 25 s to dependency retest | Fusionnée | [#5](https://github.com/guillaumeboileaupro/ContactFlow/pull/5) | 23 synthetic tests, Ruff and Bandit pass locally; CI verte sur e6722bb |
 | T03 | Codex | 3h | 1 min 26 s measured to local checks; CI excluded | Fusionnée | [#6](https://github.com/guillaumeboileaupro/ContactFlow/pull/6) | 26 tests Python, build Angular, Ruff et Bandit réussis localement |
 | T04 | Codex | 3h | 2 min 44 s measured to local checks; CI excluded | Fusionnée | [#7](https://github.com/guillaumeboileaupro/ContactFlow/pull/7) | 32 tests synthétiques, Ruff, Bandit et build Angular réussis localement |
-| T05 | Claude Code | 3h | 12 min 36 s measured to local checks, T04 merge wait included; CI excluded | En revue | [#8](https://github.com/guillaumeboileaupro/ContactFlow/pull/8) | 38 tests synthétiques, Ruff, Bandit, build Angular, smoke Compose et scans Trivy réussis localement |
-| T06 | Codex | 3h | | Blocked T05 | | Pending |
+| T05 | Claude Code | 3h | 12 min 36 s measured to local checks, T04 merge wait included; CI excluded | Fusionnée sans revue indépendante (autorisation humaine explicite) | [#8](https://github.com/guillaumeboileaupro/ContactFlow/pull/8) | 38 tests synthétiques, Ruff, Bandit, build Angular, smoke Compose et scans Trivy réussis localement |
+| T06 | Claude Code | 3h | 7 min 0 s measured to local checks; CI excluded | En revue | PR pending | 42 tests Python dont 4 statiques (traductions, contrastes), Ruff, Bandit, build Angular, étape Docker `test`, smoke Compose, Trivy `fs` et `config` réussis localement ; recette manuelle non exécutée |
 
 ## T01 · Vérifications du 25 novembre 2026
 
@@ -47,3 +47,15 @@ Préparation neutre avec copie Cci, objet et corps après revalidation ; confirm
 Sauvegarde chiffrée par phrase secrète (scrypt N = 2^17, AES-256-GCM), indépendante de la clé locale ; restauration confirmée avec contrôle d’intégrité, de version et de schéma exact (déclencheurs, vues et tables inconnues refusés), coût scrypt borné. La restauration conserve les désinscriptions, accueils et suppressions postérieurs à la sauvegarde ; une sauvegarde d’une autre installation est refusée si des suppressions existent localement. Suppression confirmée et atomique avec `secure_delete` et VACUUM ; empreinte HMAC salée conservée pour maintenir désinscription et accueil au réimport. Restauration et suppression invalident les messages préparés. En-têtes de sécurité (CSP, anti-cadre, nosniff, no-referrer). CI : contrôle de l’espace de travail, scan Trivy de configuration du Dockerfile, annulation des exécutions de PR remplacées, smoke test avec aller-retour de sauvegarde dans le conteneur.
 
 Résultats locaux : 38 tests Python synthétiques, Ruff, Bandit, build Angular, étape Docker `test`, smoke Compose (projet jetable `contactflow-t05`) et scans Trivy `fs` et `config` réussis. Deux mutations volontaires (fusion de restauration désactivée, suppression non sécurisée) ont fait échouer les tests ciblés. Non vérifié : parcours navigateur (téléchargement, sélection de fichier) ; Trivy ne couvre pas Compose ni le workflow. Aucune durée de conservation automatique : décision humaine requise. Revue indépendante et approbation humaine attendues. Temps mesuré : 12 min 36 s depuis la création de la branche, attente de la fusion de T04 comprise, hors CI.
+
+## T05 · Fusion
+
+La PR #8 a été fusionnée le 25 novembre 2026 sans revue indépendante, sur autorisation humaine explicite ; CI verte sur `6eaf6cf`. Une revue indépendante a posteriori reste recommandée.
+
+## T06 · Vérifications locales
+
+Décision humaine : T06 est attribuée à Claude Code et l’interdiction d’automatiser un navigateur est maintenue ; les tests de bout en bout sont remplacés par la [checklist manuelle](docs/MANUAL_TESTS.md) et par des tests Python.
+
+Interface en français et en anglais, avec persistance locale et `<html lang>` mis à jour. Les messages de l’API sont traduits côté interface, y compris les erreurs par ligne d’import. Les messages affichés suivent un changement de langue. Thèmes clair, sombre et système avec `color-scheme`. Ajouts d’accessibilité : lien d’évitement, légende de tableau, `aria-busy`, résumé annoncé, cases de 20 px, mode de couleurs forcées. La bordure des champs du thème clair a été corrigée : 2,55:1 (et environ 1,6:1 avec la couleur d’origine), désormais 4,0:1. Ajouts de documentation : [installation et exploitation](docs/INSTALL.md), checklist manuelle et générateur de classeur synthétique.
+
+Résultats locaux : 42 tests Python, Ruff, Bandit, build Angular, étape Docker `test`, smoke Compose (projet jetable `contactflow-t06`), Trivy `fs` et `config`. Deux mutations volontaires (traduction retirée, contraste dégradé) ont fait échouer les tests statiques. Non effectuées : la recette manuelle (navigateurs, lecteur d’écran, zoom, couleurs forcées) et l’installation sous macOS ou Windows. Revue indépendante et approbation humaine attendues. Temps mesuré : 7 min 0 s, de la création de la branche aux contrôles locaux, hors CI.

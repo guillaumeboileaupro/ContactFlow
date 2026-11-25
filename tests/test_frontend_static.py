@@ -1,0 +1,118 @@
+"""Static checks of the Angular sources: translation coverage and colour contrast.
+
+Browser automation is not allowed in this project, so these checks read the
+sources directly; the manual checklist in docs/MANUAL_TESTS.md covers the rest.
+"""
+
+import ast
+import re
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+I18N = (ROOT / "frontend/src/i18n.ts").read_text()
+MAIN = (ROOT / "frontend/src/main.ts").read_text()
+
+
+def backend_messages() -> set[str]:
+    messages: set[str] = set()
+    for path in (ROOT / "backend").glob("*.py"):
+        for node in ast.walk(ast.parse(path.read_text())):
+            if isinstance(node, ast.Raise) and isinstance(node.exc, ast.Call):
+                for arg in node.exc.args[:1]:
+                    if isinstance(arg, ast.Constant) and isinstance(arg.value, str):
+                        messages.add(arg.value)
+            if isinstance(node, ast.Dict):
+                for key, value in zip(node.keys, node.values, strict=True):
+                    if (
+                        isinstance(key, ast.Constant)
+                        and key.value == "error"
+                        and isinstance(value, ast.Constant)
+                    ):
+                        messages.add(value.value)
+            if isinstance(node, ast.JoinedStr):
+                parts = [
+                    part.value
+                    for part in node.values
+                    if isinstance(part, ast.Constant)
+                ]
+                if parts and parts[0] == "Ligne ":
+                    messages.add(parts[-1].removeprefix(" : "))
+    return messages
+
+
+def english_keys() -> set[str]:
+    block = I18N.split("SERVER_MESSAGES_EN", 1)[1].split("};", 1)[0]
+    return set(re.findall(r"^\s*'([^']+)':", block, re.MULTILINE))
+
+
+def test_every_backend_message_has_an_english_translation() -> None:
+    messages = backend_messages()
+    assert len(messages) > 40
+    assert messages <= english_keys(), sorted(messages - english_keys())
+
+
+def test_french_and_english_catalogues_have_the_same_keys() -> None:
+    def keys(name: str) -> list[str]:
+        start = I18N.index(f"const {name}")
+        body = I18N[start : I18N.index("\n};", start)]
+        return re.findall(r"^\s{2}(\w+):", body, re.MULTILINE)
+
+    assert keys("fr") == keys("en")
+    used = set(re.findall(r"\bt\('(\w+)'", MAIN)) | set(
+        re.findall(r"key: '(\w+)'", MAIN)
+    )
+    assert used <= set(keys("fr")), sorted(used - set(keys("fr")))
+
+
+def palette(selector: str) -> dict[str, str]:
+    block = re.search(re.escape(selector) + r"\{(--[^}]+)\}", MAIN)
+    assert block, selector
+    return dict(re.findall(r"--([\w-]+):(#[0-9a-f]{6})", block.group(1)))
+
+
+def luminance(colour: str) -> float:
+    channels = [int(colour[i : i + 2], 16) / 255 for i in (1, 3, 5)]
+    linear = [
+        c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+        for c in channels
+    ]
+    return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+
+
+def contrast(a: str, b: str) -> float:
+    high, low = sorted((luminance(a), luminance(b)), reverse=True)
+    return (high + 0.05) / (low + 0.05)
+
+
+TEXT_PAIRS = [
+    ("text", "bg"), ("text", "surface"), ("muted", "surface"),
+    ("muted", "surface-2"), ("muted", "bg"), ("accent", "surface"),
+    ("link", "surface"), ("on-primary", "primary"), ("error", "surface"),
+    ("badge-text", "badge"), ("allowed-text", "allowed"),
+]
+UI_PAIRS = [("field-border", "surface"), ("focus", "surface"), ("focus", "bg")]
+
+
+def test_light_and_dark_themes_meet_wcag_aa_contrast() -> None:
+    themes = {
+        "light": palette(":host"),
+        "dark": palette(":host([data-theme=dark])"),
+        "system dark": palette(":host([data-theme=system])"),
+    }
+    assert themes["dark"] == themes["system dark"]
+    failures = [
+        f"{theme} {fg}/{bg} {contrast(colours[fg], colours[bg]):.2f}"
+        for theme, colours in themes.items()
+        for pairs, minimum in ((TEXT_PAIRS, 4.5), (UI_PAIRS, 3.0))
+        for fg, bg in pairs
+        if contrast(colours[fg], colours[bg]) < minimum
+    ]
+    assert not failures, failures
+
+
+def test_accessibility_landmarks_are_present() -> None:
+    assert 'class="skip" href="#main"' in MAIN
+    assert '<main id="main" tabindex="-1">' in MAIN
+    assert "<caption" in MAIN
+    assert MAIN.count('scope="col"') == 6
+    assert "document.documentElement.lang" in MAIN

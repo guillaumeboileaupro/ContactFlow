@@ -5,7 +5,7 @@ T02 Codex: schema, migrations, synthetic XLSX import, preview, deduplication, co
 T03 Codex: contacts UI, administrative filters, aggregate dashboard (3h), depends T02.
 T04 Codex: neutral welcome preview, eligibility-checked recipient preparation and manual history (3h), depends T02/T03.
 T05 Codex: remaining security implementation, encrypted backup/restore, deletion and CI hardening (3h), depends T04; storage encryption is covered by T02.
-T06 Codex: E2E, i18n, accessibility, install docs (3h), depends T05.
+T06 Claude Code (reassigned by the user): manual acceptance checklist instead of E2E (browser automation stays forbidden), API and static frontend tests, i18n, accessibility, install docs (3h), depends T05.
 
 Estimated 17h implementation; 22-28h including review/rework. No sprint terminology. Do not start dependent tasks before merge. T01 acceptance: clean build, health endpoint, test suite, localhost binding, no real data, CI green; document commands and evidence. Each task requires independent review and human merge approval.
 

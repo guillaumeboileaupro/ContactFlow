@@ -5,6 +5,7 @@
 !frontend/angular.json
 !frontend/tsconfig.json
 !frontend/src/
+!frontend/src/i18n.ts
 !frontend/src/index.html
 !frontend/src/main.ts
 !backend/
@@ -23,8 +24,10 @@
 !tests/
 !tests/test_app.py
 !tests/test_contacts.py
+!tests/test_frontend_static.py
 !tests/test_maintenance.py
 !tests/test_manual_mail.py
 !tests/test_imports.py
 !tests/test_secure_storage.py
 !tests/smoke.py
+!tests/make_synthetic_workbook.py
