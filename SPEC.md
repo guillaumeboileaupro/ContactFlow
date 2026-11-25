@@ -1,3 +1,21 @@
 # Requirements
 
 R01 Local single-user app, bind host ports to 127.0.0.1 only. R02 XLSX import with preview, strict headers, ISO timestamps and explicit error reporting. R03 Normalize email for deduplication, preserve original values and history; conflicting consent defaults to deny. R04 Dashboard aggregate counts and registration dates. R05 Search and administrative filters, date interval and manual selection. R06 Only explicit Oui permits communication preparation; missing, invalid or Non denied. Persistent opt-out overrides reimports until explicitly verified. R07 Neutral welcome template with optional missing-phone clause; preview only. R08 Prepare copyable Cci, subject and body for manual Proton webmail use; never send automatically. R09 Recheck eligibility at export/copy, invalidate stale selections after consent changes. R10 Manually record actual sends, avoid duplicate welcomes. R11 Local deletion, retention, encrypted backup and restore. R12 French/English UI, light/dark, accessible keyboard controls. R13 No tracking pixels, telemetry or external AI. R14 No real fixtures in source control. R15 No political persuasion, sensitive profiling or inferred attributes. R16 Validate lawful basis and applicable special-category obligations before real data use; consent flag alone is insufficient. R17 Proton limits configurable, not a guarantee of delivery; no automated bypass.
+
+## T02 - XLSX input contract (R02, R03, R06)
+
+The source workbook has these nine literal column headers, in the supplied order:
+
+| # | Header | Input type |
+|---|---|---|
+| 1 | Statut | Text |
+| 2 | Pseudo | Text |
+| 3 | Nom | Text, may be blank |
+| 4 | Prénom | Text, may be blank |
+| 5 | E-mail | Text |
+| 6 | Téléphone | Text, may be blank |
+| 7 | Adresse | Text, may be blank |
+| 8 | Membre depuis le | ISO 8601 timestamp with offset |
+| 9 | Abonnement à l’actualité du groupe | Text: Oui / Non |
+
+The last header in the supplied export contains U+2019; an ASCII apostrophe variant may be accepted as an explicit alias. Report missing or ambiguous headers before writing anything. Example timestamp (synthetic): 2025-12-09T14:33:03+01:00. Preserve the offset or equivalent UTC instant; use calendar dates consistently. Keep telephone values as text, preserving the international prefix. Known status labels are Animateur, Animatrice, Membre gestionnaire, Membre actif du groupe; preserve unfamiliar labels without inferring attributes. Handle at least 500 rows. Preview validation errors, normalize email for deduplication, preserve history across repeated imports, and retain explicit opt-outs. Missing, unknown, conflicting or Non consent fails closed. Do not use real records in fixtures, Git, logs or agent sessions. Use only synthetic data. Scope remains neutral contact administration; no profiling or persuasion.
