@@ -3,7 +3,7 @@
 | ID | Owner | Estimate | Actual | Status | PR | Tests |
 |---|---|---|---|---|---|---|
 | T01 | Codex | 2h | 23 min 44 s | En revue | [#2](https://github.com/guillaumeboileaupro/ContactFlow/pull/2) | 3 tests Python, build Angular, smoke Compose et contrôles de sécurité locaux réussis |
-| T02 | Codex | 3h | | Blocked T01 | | Pending |
+| T02 | Codex | 3h | Previous sessions unmeasured; current session 4 min 25 s to dependency retest | En revue | [#5](https://github.com/guillaumeboileaupro/ContactFlow/pull/5) | 23 synthetic tests, Ruff and Bandit pass locally; CI pending |
 | T03 | Codex | 3h | | Blocked T02 | | Pending |
 | T04 | Codex | 3h | | Blocked T03 | | Pending |
 | T05 | Codex | 3h | | Blocked T04 | | Pending |
@@ -23,3 +23,11 @@ Le temps réel mesure le délai entre l’inspection Git initiale et la prépara
 ## Workspace correction · 25 novembre 2026
 
 T01 worktree `ContactFlow-t01` was clean, including untracked and ignored files; its HEAD `fbeb3534fd2d3b563daeb77894a11a106b0e8b40` matched the remote tracking branch. It was removed and the existing T01 branch checked out in the main repository. PR #2 remains in review; no merge was performed. Workspace policy documentation and its local check are pending independent review. Correction estimate and actual time: not measured. CI for these uncommitted changes: not run.
+
+## T02 · Vérifications locales
+
+Le stockage SQLite est sérialisé en mémoire puis chiffré par AES-256-GCM ; une clé aléatoire persistante est conservée dans un volume distinct. L’import est activé uniquement après ouverture du stockage sécurisé. Vingt-trois tests synthétiques passent localement, ainsi que Ruff et Bandit : colonnes, 500 lignes, consentement strict, historique, annulation, chiffrement, réouverture et erreurs de clé. Les tests de clé absente ou incorrecte vérifient que la base n’est pas écrasée. CI : voir les contrôles de la PR #5 ; le résultat sur le commit final reste à vérifier. La protection de l’hôte et les sauvegardes chiffrées restent nécessaires ; les deux volumes ne protègent pas contre la perte simultanée de la machine et de la clé. Temps des sessions précédentes non mesuré ; 4 min 25 s mesurées pour la session courante jusqu’aux tests après correction de dépendance, attente CI comprise. Revue indépendante et validation humaine requises avant fusion.
+
+Le premier scan CI de cette mise à jour a signalé trois vulnérabilités élevées de `cryptography` 46.0.7 ; le verrou a été mis à jour vers 50.0.2 et les tests locaux ont été relancés. Vérifier le scan sur le nouveau commit.
+
+Deux anomalies de revue ont été reproduites puis corrigées : dimensions XLSX sous-déclarées et conversion différée de cellules malformées. Les deux cas de régression passent localement ; 31 s mesurées pour cette passe jusqu’aux tests locaux. La CI du nouveau commit reste à vérifier.

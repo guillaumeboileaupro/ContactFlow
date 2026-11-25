@@ -18,3 +18,5 @@ coverage/
 .angular/
 .pytest_cache/
 .ruff_cache/
+.uv-cache/
+.test-tmp/
