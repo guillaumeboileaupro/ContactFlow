@@ -46,3 +46,9 @@ Les deux volumes restent accessibles à l’administrateur de la machine ; un vo
 ## Répertoire administratif
 
 Le tableau de bord affiche le total des contacts, le nombre dont l’abonnement est autorisé et les dates extrêmes d’inscription. La liste présente la dernière version importée de chaque contact, avec recherche, filtres de statut et d’abonnement, intervalle de dates et sélection manuelle. Les dates sont filtrées selon la date calendaire présente dans l’horodatage d’origine. La sélection reste locale à la page et ne déclenche aucune communication.
+
+## Préparation manuelle de bienvenue
+
+Sélectionnez les contacts, définissez la limite de destinataires, puis prévisualisez le message neutre. La clause facultative de téléphone est disponible uniquement si tous les contacts sélectionnés n’ont pas de numéro. Chaque bouton de copie vérifie à nouveau l’éligibilité et l’absence d’un accueil déjà enregistré ; les adresses sont préparées pour le champ Cci. Envoyez manuellement depuis votre messagerie, puis utilisez « J’ai envoyé ce message » seulement après l’envoi effectif. Cette action enregistre l’accueil et sa date dans la base chiffrée ; un jeton périmé ou une sélection modifiée est refusé. En cas de refus, actualisez la liste et recommencez la préparation.
+
+La limite configurable ne garantit pas la livraison. La vérification de l’abonnement ne remplace pas la validation préalable de la base légale et des obligations applicables. Aucune connexion à une messagerie ni aucun envoi automatique ne sont effectués. La copie nécessite l’autorisation du presse-papiers par le navigateur ; les adresses contenant des caractères non pris en charge par la validation conservatrice sont refusées.

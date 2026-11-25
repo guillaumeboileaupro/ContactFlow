@@ -159,7 +159,7 @@ def parse_workbook(data: bytes) -> tuple[list[dict[str, str]], list[str]]:
 
 def migrate(connection: sqlite3.Connection) -> None:
     version = connection.execute("PRAGMA user_version").fetchone()[0]
-    if version > 1:
+    if version > 2:
         raise ImportErrorDetail("Version de base non prise en charge.")
     if version == 0:
         with connection:
@@ -177,6 +177,14 @@ def migrate(connection: sqlite3.Connection) -> None:
                 adresse TEXT NOT NULL, registered_at TEXT NOT NULL,
                 consent TEXT NOT NULL)""")
             connection.execute("PRAGMA user_version = 1")
+        version = 1
+    if version == 1:
+        with connection:
+            connection.execute("BEGIN IMMEDIATE")
+            connection.execute("""CREATE TABLE welcome_history (
+                contact_id INTEGER PRIMARY KEY REFERENCES contacts(id),
+                recorded_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)""")
+            connection.execute("PRAGMA user_version = 2")
 
 
 def save_import(connection: sqlite3.Connection, rows: list[dict[str, str]]) -> None:

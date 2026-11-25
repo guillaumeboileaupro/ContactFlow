@@ -20,7 +20,12 @@ def contacts_router(storage: SecureStorage) -> APIRouter:
                 migrate(connection)
                 connection.row_factory = sqlite3.Row
                 records = connection.execute("""
-                    SELECT c.id, c.eligible, h.statut, h.pseudo, h.nom, h.prenom,
+                    SELECT c.id, c.eligible,
+                           EXISTS(SELECT 1 FROM welcome_history w
+                                  WHERE w.contact_id = c.id) AS welcomed,
+                           (SELECT w.recorded_at FROM welcome_history w
+                            WHERE w.contact_id = c.id) AS welcomed_at,
+                           h.statut, h.pseudo, h.nom, h.prenom,
                            h.email, h.telephone, h.adresse, h.registered_at
                     FROM contacts AS c
                     JOIN (SELECT contact_id, MAX(id) AS id FROM contact_history
