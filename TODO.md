@@ -2,9 +2,9 @@
 
 | ID | Owner | Estimate | Actual | Status | PR | Tests |
 |---|---|---|---|---|---|---|
-| T01 | Codex | 2h | 23 min 44 s | En revue | [#2](https://github.com/guillaumeboileaupro/ContactFlow/pull/2) | 3 tests Python, build Angular, smoke Compose et contrôles de sécurité locaux réussis |
-| T02 | Codex | 3h | Previous sessions unmeasured; current session 4 min 25 s to dependency retest | En revue | [#5](https://github.com/guillaumeboileaupro/ContactFlow/pull/5) | 23 synthetic tests, Ruff and Bandit pass locally; CI pending |
-| T03 | Codex | 3h | | Blocked T02 | | Pending |
+| T01 | Codex | 2h | 23 min 44 s | Fusionnée | [#2](https://github.com/guillaumeboileaupro/ContactFlow/pull/2) | 3 tests Python, build Angular, smoke Compose et contrôles de sécurité locaux réussis |
+| T02 | Codex | 3h | Previous sessions unmeasured; current session 4 min 25 s to dependency retest | Fusionnée | [#5](https://github.com/guillaumeboileaupro/ContactFlow/pull/5) | 23 synthetic tests, Ruff and Bandit pass locally; CI verte sur e6722bb |
+| T03 | Codex | 3h | 1 min 26 s measured to local checks; CI excluded | En revue | [#6](https://github.com/guillaumeboileaupro/ContactFlow/pull/6) | 26 tests Python, build Angular, Ruff et Bandit réussis localement |
 | T04 | Codex | 3h | | Blocked T03 | | Pending |
 | T05 | Codex | 3h | | Blocked T04 | | Pending |
 | T06 | Codex | 3h | | Blocked T05 | | Pending |
@@ -31,3 +31,9 @@ Le stockage SQLite est sérialisé en mémoire puis chiffré par AES-256-GCM ; u
 Le premier scan CI de cette mise à jour a signalé trois vulnérabilités élevées de `cryptography` 46.0.7 ; le verrou a été mis à jour vers 50.0.2 et les tests locaux ont été relancés. Vérifier le scan sur le nouveau commit.
 
 Deux anomalies de revue ont été reproduites puis corrigées : dimensions XLSX sous-déclarées et conversion différée de cellules malformées. Les deux cas de régression passent localement ; 31 s mesurées pour cette passe jusqu’aux tests locaux. La CI du nouveau commit reste à vérifier.
+
+## T03 · Vérifications locales
+
+Répertoire chiffré en lecture, recherche, filtres administratifs, dates, sélection manuelle et parcours de prévisualisation XLSX. Les 26 tests Python synthétiques, Ruff, Bandit et le build Angular passent localement. Aucun test navigateur automatisé : les règles du projet l’interdisent ; les interactions réelles et l’accessibilité manuelle restent à vérifier. CI à vérifier sur la PR #6 ; revue indépendante attendue. Temps mesuré depuis l’inspection des outils jusqu’aux contrôles locaux : 1 min 26 s, hors attente CI ; cette durée ne couvre pas la préparation antérieure.
+
+La revue automatique a identifié la conversion incorrecte des dates ISO compactes ou par semaine ; l’API retourne désormais la date calendaire normalisée, avec test synthétique de régression.
