@@ -6,6 +6,7 @@ from fastapi.responses import JSONResponse
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 from starlette.staticfiles import StaticFiles
 
+from backend.contacts_api import contacts_router
 from backend.import_api import import_router
 from backend.imports import migrate
 from backend.secure_storage import SecureStorage, StorageUnavailable
@@ -34,6 +35,7 @@ def create_app(
         return JSONResponse({"status": "ok"})
 
     app.include_router(import_router(storage))
+    app.include_router(contacts_router(storage))
 
     if web_root is not None:
         app.mount("/", StaticFiles(directory=web_root, html=True))

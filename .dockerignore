@@ -9,6 +9,7 @@
 !frontend/src/main.ts
 !backend/
 !backend/app.py
+!backend/contacts_api.py
 !backend/import_api.py
 !backend/imports.py
 !backend/secure_storage.py
@@ -16,6 +17,7 @@
 !uv.lock
 !tests/
 !tests/test_app.py
+!tests/test_contacts.py
 !tests/test_imports.py
 !tests/test_secure_storage.py
 !tests/smoke.py
