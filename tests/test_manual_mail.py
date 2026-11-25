@@ -1,0 +1,188 @@
+from pathlib import Path
+
+from fastapi.testclient import TestClient
+from test_imports import row, workbook
+
+from backend.app import create_app
+from backend.imports import migrate, parse_workbook, save_import
+from backend.secure_storage import SecureStorage
+
+HEADERS = {"origin": "http://localhost", "content-type": "application/json"}
+
+
+def add_rows(storage: SecureStorage, values: list[list[str]]) -> None:
+    rows, errors = parse_workbook(workbook(values))
+    assert not errors
+    with storage.open(write=True) as connection:
+        migrate(connection)
+        save_import(connection, rows)
+
+
+def test_prepare_confirm_and_prevent_duplicate(tmp_path: Path) -> None:
+    db, key = tmp_path / "db", tmp_path / "key"
+    storage = SecureStorage(db, key)
+    data = row()
+    data[5] = ""
+    add_rows(storage, [data])
+    with TestClient(
+        create_app(db, key_file=key), base_url="http://localhost"
+    ) as client:
+        response = client.post(
+            "/api/manual-mail/prepare",
+            headers=HEADERS,
+            json={"ids": [1], "limit": 10, "include_phone": True},
+        )
+        assert response.status_code == 200
+        result = response.json()
+        assert result["bcc"] == "demo@example.test"
+        assert "numéro de téléphone" in result["body"]
+        assert client.post(
+            "/api/manual-mail/record",
+            headers=HEADERS,
+            json={"token": result["token"], "sent": True},
+        ).json() == {"recorded": 1}
+        assert (
+            client.post(
+                "/api/manual-mail/prepare",
+                headers=HEADERS,
+                json={"ids": [1], "limit": 10},
+            ).status_code
+            == 400
+        )
+        assert (
+            client.post(
+                "/api/manual-mail/record",
+                headers=HEADERS,
+                json={"token": result["token"], "sent": True},
+            ).status_code
+            == 400
+        )
+    with storage.open() as connection:
+        migrate(connection)
+        assert connection.execute(
+            "SELECT count(*) FROM welcome_history"
+        ).fetchone() == (1,)
+
+
+def test_consent_changes_invalidate_selection_and_confirmation(tmp_path: Path) -> None:
+    db, key = tmp_path / "db", tmp_path / "key"
+    storage = SecureStorage(db, key)
+    add_rows(storage, [row()])
+    with TestClient(
+        create_app(db, key_file=key), base_url="http://localhost"
+    ) as client:
+        result = client.post(
+            "/api/manual-mail/prepare", headers=HEADERS, json={"ids": [1], "limit": 10}
+        ).json()
+        add_rows(storage, [row(consent="Non")])
+        assert (
+            client.post(
+                "/api/manual-mail/prepare",
+                headers=HEADERS,
+                json={"ids": [1], "limit": 10},
+            ).status_code
+            == 400
+        )
+        assert (
+            client.post(
+                "/api/manual-mail/record",
+                headers=HEADERS,
+                json={"token": result["token"], "sent": True},
+            ).status_code
+            == 400
+        )
+    with storage.open() as connection:
+        migrate(connection)
+        assert connection.execute(
+            "SELECT count(*) FROM welcome_history"
+        ).fetchone() == (0,)
+
+
+def test_rejects_bad_origin_limits_and_non_oui(tmp_path: Path) -> None:
+    db, key = tmp_path / "db", tmp_path / "key"
+    add_rows(SecureStorage(db, key), [row(consent="oui")])
+    with TestClient(
+        create_app(db, key_file=key), base_url="http://localhost"
+    ) as client:
+        request = {"ids": [1], "limit": 1}
+        assert client.post("/api/manual-mail/prepare", json=request).status_code == 400
+        assert (
+            client.post(
+                "/api/manual-mail/prepare", headers=HEADERS, json=request
+            ).status_code
+            == 400
+        )
+        assert (
+            client.post(
+                "/api/manual-mail/prepare",
+                headers=HEADERS,
+                json={"ids": [1, 1], "limit": 1},
+            ).status_code
+            == 400
+        )
+
+
+def test_rejects_mixed_phone_and_address_injection(tmp_path: Path) -> None:
+    db, key = tmp_path / "db", tmp_path / "key"
+    missing = row("missing@example.test")
+    missing[5] = ""
+    suspicious = row("one,two@example.test")
+    add_rows(SecureStorage(db, key), [row(), missing, suspicious])
+    app = create_app(db, key_file=key)
+    with TestClient(app, base_url="http://localhost") as client:
+        mixed = client.post(
+            "/api/manual-mail/prepare",
+            headers=HEADERS,
+            json={"ids": [1, 2], "limit": 2, "include_phone": True},
+        )
+        assert mixed.status_code == 400
+        injected = client.post(
+            "/api/manual-mail/prepare", headers=HEADERS, json={"ids": [3], "limit": 1}
+        )
+        assert injected.status_code == 400
+        assert "one,two@example.test" not in injected.text
+
+
+def test_migrate_v1_preserves_contacts():
+    import sqlite3
+
+    connection = sqlite3.connect(":memory:")
+    migrate(connection)
+    rows, errors = parse_workbook(workbook([row()]))
+    assert not errors
+    save_import(connection, rows)
+    with connection:
+        connection.execute("DROP TABLE welcome_history")
+        connection.execute("PRAGMA user_version = 1")
+    migrate(connection)
+    assert connection.execute("PRAGMA user_version").fetchone() == (2,)
+    assert connection.execute("SELECT count(*) FROM contacts").fetchone() == (1,)
+    assert connection.execute("SELECT count(*) FROM welcome_history").fetchone() == (0,)
+
+
+def test_record_is_atomic_when_one_contact_changes(tmp_path: Path) -> None:
+    db, key = tmp_path / "db", tmp_path / "key"
+    storage = SecureStorage(db, key)
+    add_rows(storage, [row(), row("other@example.test")])
+    app = create_app(db, key_file=key)
+    with TestClient(app, base_url="http://localhost") as client:
+        response = client.post(
+            "/api/manual-mail/prepare",
+            headers=HEADERS,
+            json={"ids": [1, 2], "limit": 2},
+        )
+        assert response.status_code == 200
+        add_rows(storage, [row("other@example.test", "Non")])
+        result = client.post(
+            "/api/manual-mail/record",
+            headers=HEADERS,
+            json={"token": response.json()["token"], "sent": True},
+        )
+        assert result.status_code == 400
+        contacts = client.get("/api/contacts").json()["contacts"]
+        assert all(contact["welcomed"] == 0 for contact in contacts)
+    with storage.open() as connection:
+        migrate(connection)
+        assert connection.execute(
+            "SELECT count(*) FROM welcome_history"
+        ).fetchone() == (0,)

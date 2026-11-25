@@ -12,12 +12,14 @@
 !backend/contacts_api.py
 !backend/import_api.py
 !backend/imports.py
+!backend/manual_mail.py
 !backend/secure_storage.py
 !pyproject.toml
 !uv.lock
 !tests/
 !tests/test_app.py
 !tests/test_contacts.py
+!tests/test_manual_mail.py
 !tests/test_imports.py
 !tests/test_secure_storage.py
 !tests/smoke.py

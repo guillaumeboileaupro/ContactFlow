@@ -9,6 +9,7 @@ from starlette.staticfiles import StaticFiles
 from backend.contacts_api import contacts_router
 from backend.import_api import import_router
 from backend.imports import migrate
+from backend.manual_mail import mail_router
 from backend.secure_storage import SecureStorage, StorageUnavailable
 
 logger = logging.getLogger(__name__)
@@ -36,6 +37,7 @@ def create_app(
 
     app.include_router(import_router(storage))
     app.include_router(contacts_router(storage))
+    app.include_router(mail_router(storage))
 
     if web_root is not None:
         app.mount("/", StaticFiles(directory=web_root, html=True))
