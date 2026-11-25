@@ -1,0 +1,16 @@
+**
+!frontend/
+!frontend/package.json
+!frontend/package-lock.json
+!frontend/angular.json
+!frontend/tsconfig.json
+!frontend/src/
+!frontend/src/index.html
+!frontend/src/main.ts
+!backend/
+!backend/app.py
+!pyproject.toml
+!uv.lock
+!tests/
+!tests/test_app.py
+!tests/smoke.py

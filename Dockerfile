@@ -1,0 +1,39 @@
+FROM node:22-bookworm-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb AS frontend
+WORKDIR /build
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci
+COPY frontend/angular.json frontend/tsconfig.json ./
+COPY frontend/src ./src
+RUN npm run build
+
+FROM ghcr.io/astral-sh/uv:0.11.30@sha256:93b61e21202b1dab861092748e46bbd6e0e41dd84f59b9174efd2353186e1b47 AS uv
+
+FROM python:3.12-alpine@sha256:c5ba3deef00c7758561a0f03c26f44f10589263d40e732b8748e0d1f38f6dd89 AS python-base
+WORKDIR /opt/contactflow
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 UV_PYTHON_DOWNLOADS=never
+
+FROM python-base AS test
+COPY --from=uv /uv /usr/local/bin/uv
+COPY pyproject.toml uv.lock ./
+RUN uv sync --locked
+COPY backend ./backend
+COPY tests ./tests
+RUN uv run --locked python -m pytest -q \
+    && uv run --locked ruff check backend tests \
+    && uv run --locked bandit -q -r backend
+
+FROM python-base AS dependencies
+COPY --from=uv /uv /usr/local/bin/uv
+COPY pyproject.toml uv.lock ./
+RUN uv sync --locked --no-dev
+
+FROM python-base AS runtime
+RUN apk add --no-cache krb5-libs=1.22.3-r0
+COPY --from=dependencies /opt/contactflow/.venv ./.venv
+COPY backend ./backend
+COPY --from=frontend /build/dist/contactflow/browser ./web
+RUN install -d -m 0700 -o 10001 -g 10001 /var/lib/contactflow
+USER 10001:10001
+HEALTHCHECK --interval=5s --timeout=3s --start-period=5s \
+    CMD ["python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8080/health', timeout=2).close()"]
+CMD ["sh", "-c", "umask 077; exec .venv/bin/uvicorn backend.app:production_app --factory --host 0.0.0.0 --port 8080 --no-access-log --no-proxy-headers"]
