@@ -62,7 +62,7 @@ Les tâches T01 à T06 sont fusionnées. Restent ouverts :
 - la [checklist de recette manuelle](docs/MANUAL_TESTS.md), non exécutée : aucun parcours n’a été vérifié dans un navigateur réel ;
 - une revue indépendante a posteriori des PR #8, #9 et #11, fusionnées sans revue ;
 - l’import du fichier de référence comportant une colonne supplémentaire, à vérifier par l’utilisateur ;
-- les trois points mineurs (P3) de la revue de T04, non corrigés : confirmation refusée après un réimport, une seule préparation valide à la fois, contacts déjà accueillis encore sélectionnables.
+- les trois points mineurs (P3) de la revue de T04 : corrigés dans une PR dédiée, en revue (voir ci-dessous).
 
 ## T06 · Vérifications locales
 
@@ -88,3 +88,11 @@ Résultats locaux : 42 tests Python, Ruff, Bandit, build Angular, étape Docker 
 ## Correctif · colonnes supplémentaires ignorées
 
 Constat (28 novembre 2026) : un export de référence avec une 10e colonne personnelle, en cours de remplissage, était refusé par le message « Nombre de colonnes invalide. ». La structure a été vérifiée par l’utilisateur avec un script qui n’affiche aucune valeur. Décision humaine : ignorer ces colonnes avec un avertissement. Jusqu’à 16 colonnes supplémentaires après les neuf attendues sont acceptées, sans jamais lire leurs cellules ; chacune produit un avertissement non bloquant dans la prévisualisation ; un en-tête attendu répété reste refusé. SPEC et README sont mis à jour. Tests : 45 tests Python dont 7 nouveaux, synthétiques ; une mutation volontaire (avertissements supprimés) les fait échouer. PR #11 fusionnée le 28 novembre 2026 sans revue indépendante, sur autorisation humaine explicite ; CI verte sur `c00b75a`. Intégration dans la PR #9 : l’avertissement y est traduit et suit le thème. Un test statique vérifie qu’un motif anglais existe pour chaque message « Colonne… », et que le contraste de l’avertissement est conforme dans les deux thèmes.
+
+## Correctif · points P3 de la revue de T04
+
+1. Un envoi réel est enregistré même si le contact a été réimporté entre la préparation et la confirmation ; l’abonnement retiré, l’accueil déjà enregistré, la restauration et la suppression restent bloquants. Le jeton n’est consommé qu’après un enregistrement réussi : une indisponibilité du stockage n’oblige plus à préparer de nouveau.
+2. Plusieurs préparations peuvent être en attente (20 au plus, 30 minutes) ; la plus ancienne est évincée au-delà.
+3. Les contacts déjà accueillis restent sélectionnables (suppression), mais sont exclus de la préparation du message, avec une indication ; le serveur continue de refuser toute préparation qui les inclurait.
+
+Tests : 53 tests Python, dont 3 de régression qui échouent sur le code précédent ; build Angular réussi. README et checklist (M07, M07b) mis à jour. Revue indépendante et approbation humaine attendues.

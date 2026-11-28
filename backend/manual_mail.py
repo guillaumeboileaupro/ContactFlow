@@ -16,6 +16,8 @@ from backend.secure_storage import SecureStorage, StorageUnavailable
 EMAIL_SAFE = re.compile(r"[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9.-]+\.[a-z]{2,63}")
 SUBJECT = "Bienvenue"
 BASE_BODY = "Bonjour,\n\nBienvenue et merci pour votre inscription.\n\nCordialement"
+TOKEN_LIFETIME = 1800
+MAX_PENDING = 20
 PHONE_BODY = (
     "\n\nSi vous le souhaitez, vous pouvez nous communiquer votre numéro de téléphone."
 )
@@ -36,7 +38,12 @@ class Confirmation(BaseModel):
 
 def mail_router(storage: SecureStorage) -> APIRouter:
     router = APIRouter()
-    issued: dict[str, tuple[float, int, tuple[tuple[int, int], ...]]] = {}
+    # token -> (expiry, storage generation, contact ids); several may be pending.
+    issued: dict[str, tuple[float, int, tuple[int, ...]]] = {}
+
+    def forget_expired(now: float) -> None:
+        for token in [t for t, item in issued.items() if item[0] < now]:
+            del issued[token]
 
     @router.post("/api/manual-mail/prepare")
     async def prepare(request: Request) -> JSONResponse:
@@ -77,13 +84,16 @@ def mail_router(storage: SecureStorage) -> APIRouter:
                             "La clause téléphone exige des contacts sans téléphone."
                         )
                     results.append((contact_id, record))
-                fingerprint = tuple(
-                    (contact_id, record[3]) for contact_id, record in results
-                )
                 token = secrets.token_urlsafe(32)
                 now = time.monotonic()
-                issued.clear()
-                issued[token] = (now + 1800, storage.generation, fingerprint)
+                forget_expired(now)
+                while len(issued) >= MAX_PENDING:
+                    del issued[next(iter(issued))]
+                issued[token] = (
+                    now + TOKEN_LIFETIME,
+                    storage.generation,
+                    tuple(contact_id for contact_id, _ in results),
+                )
                 body = BASE_BODY.replace(
                     "\n\nCordialement",
                     (PHONE_BODY if selection.include_phone else "")
@@ -109,27 +119,25 @@ def mail_router(storage: SecureStorage) -> APIRouter:
     async def record(request: Request) -> JSONResponse:
         try:
             confirmation = await payload(request, Confirmation)
-            pending = issued.pop(confirmation.token, None)
-            if (
-                not pending
-                or pending[0] < time.monotonic()
-                or pending[1] != storage.generation
-            ):
+            forget_expired(time.monotonic())
+            pending = issued.get(confirmation.token)
+            if not pending or pending[1] != storage.generation:
+                issued.pop(confirmation.token, None)
                 raise ValueError("Préparation périmée ; préparez à nouveau le message.")
             with storage.open(write=True) as connection:
                 migrate(connection)
                 with connection:
-                    for contact_id, history_id in pending[2]:
+                    for contact_id in pending[2]:
+                        # A message already sent is recorded even if the contact
+                        # was reimported since; consent and duplicates still count.
                         current = connection.execute(
                             """SELECT c.eligible,
-                            (SELECT MAX(id) FROM contact_history
-                             WHERE contact_id = c.id),
                             EXISTS(SELECT 1 FROM welcome_history
                              WHERE contact_id = c.id)
                             FROM contacts c WHERE c.id = ?""",
                             (contact_id,),
                         ).fetchone()
-                        if not current or current != (1, history_id, 0):
+                        if not current or current != (1, 0):
                             raise ValueError(
                                 "Sélection modifiée ou envoi déjà enregistré."
                             )
@@ -137,6 +145,7 @@ def mail_router(storage: SecureStorage) -> APIRouter:
                             "INSERT INTO welcome_history (contact_id) VALUES (?)",
                             (contact_id,),
                         )
+            issued.pop(confirmation.token, None)
             return JSONResponse({"recorded": len(pending[2])})
         except (ValueError, StorageUnavailable) as exc:
             status = 503 if isinstance(exc, StorageUnavailable) else 400

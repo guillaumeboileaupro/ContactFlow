@@ -187,3 +187,54 @@ def test_record_is_atomic_when_one_contact_changes(tmp_path: Path) -> None:
         assert connection.execute(
             "SELECT count(*) FROM welcome_history"
         ).fetchone() == (0,)
+
+
+def prepare_token(client: TestClient, ids: list[int]) -> str:
+    response = client.post(
+        "/api/manual-mail/prepare", headers=HEADERS, json={"ids": ids, "limit": 10}
+    )
+    assert response.status_code == 200
+    return response.json()["token"]
+
+
+def record_token(client: TestClient, token: str):
+    return client.post(
+        "/api/manual-mail/record", headers=HEADERS, json={"token": token, "sent": True}
+    )
+
+
+def test_send_is_recorded_after_identical_reimport(tmp_path: Path) -> None:
+    db, key = tmp_path / "db", tmp_path / "key"
+    storage = SecureStorage(db, key)
+    add_rows(storage, [row()])
+    with TestClient(create_app(db, key_file=key), base_url="http://localhost") as c:
+        token = prepare_token(c, [1])
+        add_rows(storage, [row()])
+        assert record_token(c, token).json() == {"recorded": 1}
+        assert record_token(c, token).status_code == 400
+
+
+def test_token_survives_storage_failure_and_other_preparations(tmp_path: Path) -> None:
+    db, key = tmp_path / "db", tmp_path / "key"
+    storage = SecureStorage(db, key)
+    add_rows(storage, [row(), row("other@example.test")])
+    with TestClient(create_app(db, key_file=key), base_url="http://localhost") as c:
+        first = prepare_token(c, [1])
+        second = prepare_token(c, [2])
+        key.chmod(0o644)
+        assert record_token(c, first).status_code == 503
+        key.chmod(0o600)
+        assert record_token(c, first).json() == {"recorded": 1}
+        assert record_token(c, second).json() == {"recorded": 1}
+
+
+def test_oldest_pending_preparation_is_evicted(tmp_path: Path) -> None:
+    from backend.manual_mail import MAX_PENDING
+
+    db, key = tmp_path / "db", tmp_path / "key"
+    storage = SecureStorage(db, key)
+    add_rows(storage, [row()])
+    with TestClient(create_app(db, key_file=key), base_url="http://localhost") as c:
+        tokens = [prepare_token(c, [1]) for _ in range(MAX_PENDING + 1)]
+        assert record_token(c, tokens[0]).status_code == 400
+        assert record_token(c, tokens[-1]).json() == {"recorded": 1}

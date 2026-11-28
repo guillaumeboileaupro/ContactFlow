@@ -69,11 +69,12 @@ function isContact(value: unknown): value is Contact {
       <section class="import-panel" aria-labelledby="mail-title">
         <p class="eyebrow">{{ t('mailEyebrow') }}</p><h2 id="mail-title">{{ t('mailTitle') }}</h2>
         <p>{{ t('mailIntro') }}</p>
-        <div class="import-controls"><label>{{ t('mailLimit') }}<input type="number" min="1" max="500" [value]="mailLimit()" [disabled]="mailBusy()" (input)="setMailLimit($event)"></label><label class="checkbox-label"><input type="checkbox" [checked]="phoneClause()" [disabled]="mailBusy()" (change)="setPhoneClause($event)"> {{ t('phoneClause') }}</label><button type="button" class="secondary" [disabled]="!selected().size || mailBusy() || importBusy()" (click)="prepareMail()">{{ t('preview') }}</button></div>
+        <div class="import-controls"><label>{{ t('mailLimit') }}<input type="number" min="1" max="500" [value]="mailLimit()" [disabled]="mailBusy()" (input)="setMailLimit($event)"></label><label class="checkbox-label"><input type="checkbox" [checked]="phoneClause()" [disabled]="mailBusy()" (change)="setPhoneClause($event)"> {{ t('phoneClause') }}</label><button type="button" class="secondary" [disabled]="!mailIds.length || mailBusy() || importBusy()" (click)="prepareMail()">{{ t('preview') }}</button></div>
         <p>{{ t('limitNote') }}</p>
+        @if (welcomedSelected) { <p role="status">{{ t('welcomedExcluded', {n: welcomedSelected}) }}</p> }
         @if (mailError(); as notice) { <p role="alert" class="error">{{ show(notice) }}</p> }
         @if (mailMessage(); as notice) { <p role="status">{{ show(notice) }}</p> }
-        @if (prepared(); as mail) { <div class="mail-preview"><p><strong>{{ t('recipients') }}</strong> {{ t('recipientsBcc', {n: selected().size}) }}</p><p><strong>{{ t('subject') }}</strong> <span lang="fr">{{ mail.subject }}</span></p><pre lang="fr">{{ mail.body }}</pre>@if (lang() !== 'fr') { <p>{{ t('messageLanguageNote') }}</p> }<div class="mail-actions"><button type="button" class="secondary" [disabled]="mailBusy() || importBusy()" (click)="copyMail('bcc')">{{ t('copyBcc') }}</button><button type="button" class="secondary" [disabled]="mailBusy() || importBusy()" (click)="copyMail('subject')">{{ t('copySubject') }}</button><button type="button" class="secondary" [disabled]="mailBusy() || importBusy()" (click)="copyMail('body')">{{ t('copyBody') }}</button><button type="button" class="primary" [disabled]="mailBusy() || importBusy()" (click)="recordMail()">{{ t('markSent') }}</button></div><p>{{ t('markSentNote') }}</p></div> }
+        @if (prepared(); as mail) { <div class="mail-preview"><p><strong>{{ t('recipients') }}</strong> {{ t('recipientsBcc', {n: mailIds.length}) }}</p><p><strong>{{ t('subject') }}</strong> <span lang="fr">{{ mail.subject }}</span></p><pre lang="fr">{{ mail.body }}</pre>@if (lang() !== 'fr') { <p>{{ t('messageLanguageNote') }}</p> }<div class="mail-actions"><button type="button" class="secondary" [disabled]="mailBusy() || importBusy()" (click)="copyMail('bcc')">{{ t('copyBcc') }}</button><button type="button" class="secondary" [disabled]="mailBusy() || importBusy()" (click)="copyMail('subject')">{{ t('copySubject') }}</button><button type="button" class="secondary" [disabled]="mailBusy() || importBusy()" (click)="copyMail('body')">{{ t('copyBody') }}</button><button type="button" class="primary" [disabled]="mailBusy() || importBusy()" (click)="recordMail()">{{ t('markSent') }}</button></div><p>{{ t('markSentNote') }}</p></div> }
       </section>
       <section class="import-panel" aria-labelledby="data-title">
         <p class="eyebrow">{{ t('dataEyebrow') }}</p><h2 id="data-title">{{ t('dataTitle') }}</h2>
@@ -200,14 +201,14 @@ class ContactFlowApp {
   setMailLimit(event: Event): void { this.mailLimit.set(Number(this.value(event))); this.prepared.set(null); }
   setPhoneClause(event: Event): void { this.phoneClause.set(event.target instanceof HTMLInputElement && event.target.checked); this.prepared.set(null); }
   async prepareMail(copy?: 'bcc' | 'subject' | 'body'): Promise<void> {
-    const ids = [...this.selected()]; const limit = this.mailLimit(); const includePhone = this.phoneClause();
+    const ids = this.mailIds; const limit = this.mailLimit(); const includePhone = this.phoneClause();
     this.mailBusy.set(true); this.mailError.set(null); this.mailMessage.set(null); this.prepared.set(null);
     try {
       const response = await fetch('/api/manual-mail/prepare', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ids,limit,include_phone:includePhone})});
       const value: unknown = await response.json();
       if (!response.ok) { this.mailError.set(typeof value === 'object' && value !== null && 'error' in value && typeof value.error === 'string' ? {server: value.error} : {key: 'prepareImpossible'}); return; }
       if (!isPrepared(value)) throw new Error('invalid response');
-      if (limit !== this.mailLimit() || includePhone !== this.phoneClause() || ids.length !== this.selected().size || ids.some(id => !this.selected().has(id))) throw new Error('stale selection');
+      if (limit !== this.mailLimit() || includePhone !== this.phoneClause() || ids.length !== this.mailIds.length || ids.some((id, i) => id !== this.mailIds[i])) throw new Error('stale selection');
       this.prepared.set(value);
       if (copy) { await navigator.clipboard.writeText(value[copy]); this.mailMessage.set({key: 'copied'}); }
     } catch { this.mailError.set({key: 'prepareRetry'}); }
@@ -271,6 +272,9 @@ class ContactFlowApp {
     } catch { this.dataError.set({key: 'deleteRetry'}); }
     finally { this.dataBusy.set(false); }
   }
+  /** Selected contacts a welcome can still be prepared for: already welcomed ones are left out. */
+  get mailIds(): number[] { const welcomed = new Set(this.contacts().filter(c => c.welcomed === 1).map(c => c.id)); return [...this.selected()].filter(id => !welcomed.has(id)); }
+  get welcomedSelected(): number { return this.selected().size - this.mailIds.length; }
   get statuses(): string[] { return [...new Set(this.contacts().map(c => c.statut).filter(Boolean))].sort(); }
   get allowedCount(): number { return this.contacts().filter(c => c.eligible === 1).length; }
   get firstDate(): string { return this.dateRange[0] ?? '—'; }
