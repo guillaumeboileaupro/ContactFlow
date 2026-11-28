@@ -12,6 +12,7 @@ from backend.imports import (
     ImportErrorDetail,
     migrate,
     parse_workbook,
+    parse_workbook_report,
     save_import,
 )
 from backend.secure_storage import SecureStorage, StorageUnavailable
@@ -47,7 +48,7 @@ def import_router(storage: SecureStorage) -> APIRouter:
     async def preview(request: Request) -> JSONResponse:
         try:
             data = await read_request(request)
-            rows, errors = parse_workbook(data)
+            rows, errors, warnings = parse_workbook_report(data)
             with storage.open() as connection:
                 migrate(connection)
         except StorageUnavailable:
@@ -61,7 +62,9 @@ def import_router(storage: SecureStorage) -> APIRouter:
             token = secrets.token_urlsafe(32)
             previews.clear()
             previews[token] = hashlib.sha256(data).hexdigest()
-        return JSONResponse({"rows": rows, "errors": errors, "token": token})
+        return JSONResponse(
+            {"rows": rows, "errors": errors, "warnings": warnings, "token": token}
+        )
 
     @router.post("/api/import/confirm")
     async def confirm(request: Request) -> JSONResponse:
