@@ -60,9 +60,11 @@ La PR #9 a été fusionnée le 28 novembre 2026 (`a0d4a3e`) sans revue indépend
 
 Les tâches T01 à T06 sont fusionnées. Restent ouverts :
 - la [checklist de recette manuelle](docs/MANUAL_TESTS.md), non exécutée : aucun parcours n’a été vérifié dans un navigateur réel ;
-- une revue indépendante a posteriori des PR #8, #9 et #11, fusionnées sans revue ;
+- une revue indépendante a posteriori des PR #8, #9, #11 et #13, fusionnées sans revue ;
 - l’import du fichier de référence comportant une colonne supplémentaire, à vérifier par l’utilisateur ;
-- les trois points mineurs (P3) de la revue de T04 : corrigés dans la PR #13, en revue (voir ci-dessous).
+- la vérification dans un navigateur des lignes M07 et M07b de la checklist, ajoutées avec le correctif P3.
+
+Les trois points mineurs (P3) de la revue de T04 sont corrigés (PR #13, voir ci-dessous).
 
 ## T06 · Vérifications locales
 
@@ -95,4 +97,4 @@ Constat (28 novembre 2026) : un export de référence avec une 10e colonne perso
 2. Plusieurs préparations peuvent être en attente (20 au plus, 30 minutes) ; la plus ancienne est évincée au-delà.
 3. Les contacts déjà accueillis restent sélectionnables (suppression), mais sont exclus de la préparation du message, avec une indication ; le serveur continue de refuser toute préparation qui les inclurait.
 
-Tests : 53 tests Python, dont 3 de régression qui échouent sur le code précédent ; build Angular réussi. README et checklist (M07, M07b) mis à jour. Revue indépendante et approbation humaine attendues.
+Tests : 53 tests Python, dont 3 de régression qui échouent sur le code précédent ; build Angular réussi. README et checklist (M07, M07b) mis à jour. PR #13 fusionnée le 28 novembre 2026 (`32fe875`) sans revue indépendante, sur autorisation humaine explicite ; CI verte sur `25226a8`, avec 53 tests.
