@@ -59,3 +59,20 @@ Décision humaine : T06 est attribuée à Claude Code et l’interdiction d’au
 Interface en français et en anglais, avec persistance locale et `<html lang>` mis à jour. Les messages de l’API sont traduits côté interface, y compris les erreurs par ligne d’import. Les messages affichés suivent un changement de langue. Thèmes clair, sombre et système avec `color-scheme`. Ajouts d’accessibilité : lien d’évitement, légende de tableau, `aria-busy`, résumé annoncé, cases de 20 px, mode de couleurs forcées. La bordure des champs du thème clair a été corrigée : 2,55:1 (et environ 1,6:1 avec la couleur d’origine), désormais 4,0:1. Ajouts de documentation : [installation et exploitation](docs/INSTALL.md), checklist manuelle et générateur de classeur synthétique.
 
 Résultats locaux : 42 tests Python, Ruff, Bandit, build Angular, étape Docker `test`, smoke Compose (projet jetable `contactflow-t06`), Trivy `fs` et `config`. Deux mutations volontaires (traduction retirée, contraste dégradé) ont fait échouer les tests statiques. Non effectuées : la recette manuelle (navigateurs, lecteur d’écran, zoom, couleurs forcées) et l’installation sous macOS ou Windows. Revue indépendante et approbation humaine attendues. Temps mesuré : 7 min 0 s, de la création de la branche aux contrôles locaux, hors CI.
+
+## V2 backlog (proposed, not started)
+
+| ID | Owner | Status |
+|---|---|---|
+| T07 | Codex | Blocked T06 |
+| T08 | Codex | Awaiting export walkthrough |
+| T09 | Codex | Blocked T07/T08 |
+| T10 | Codex | Blocked T09 |
+| T11 | Codex | Feasibility pending |
+| T12 | Codex | Blocked T07 |
+| T13 | Codex | Blocked T09 |
+| T14 | Codex | Blocked T07-T13 |
+
+## Correctif · colonnes supplémentaires ignorées
+
+Constat (28 novembre 2026) : un export de référence avec une 10e colonne personnelle, en cours de remplissage, était refusé par le message « Nombre de colonnes invalide. ». La structure a été vérifiée par l’utilisateur avec un script qui n’affiche aucune valeur. Décision humaine : ignorer ces colonnes avec un avertissement. Jusqu’à 16 colonnes supplémentaires après les neuf attendues sont acceptées, sans jamais lire leurs cellules ; chacune produit un avertissement non bloquant dans la prévisualisation ; un en-tête attendu répété reste refusé. SPEC et README sont mis à jour. Tests : 45 tests Python dont 7 nouveaux, synthétiques ; une mutation volontaire (avertissements supprimés) les fait échouer. PR #11 fusionnée le 28 novembre 2026 sans revue indépendante, sur autorisation humaine explicite ; CI verte sur `c00b75a`. Intégration dans la PR #9 : l’avertissement y est traduit et suit le thème. Un test statique vérifie qu’un motif anglais existe pour chaque message « Colonne… », et que le contraste de l’avertissement est conforme dans les deux thèmes.

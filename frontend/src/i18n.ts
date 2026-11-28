@@ -22,6 +22,7 @@ const fr = {
   preview: 'Prévisualiser',
   importFailed: 'Import impossible :',
   previewTitle: 'Prévisualisation · {n} ligne(s)',
+  ignoredColumns: 'Avertissement : ces colonnes ne seront pas importées.',
   consentYes: 'Abonnement : Oui',
   consentDenied: 'Abonnement : non autorisé',
   confirmImport: 'Confirmer l’import',
@@ -129,6 +130,7 @@ const en: Record<MessageKey, string> = {
   preview: 'Preview',
   importFailed: 'Import not possible:',
   previewTitle: 'Preview · {n} row(s)',
+  ignoredColumns: 'Warning: these columns will not be imported.',
   consentYes: 'Subscription: Yes',
   consentDenied: 'Subscription: not allowed',
   confirmImport: 'Confirm import',
@@ -270,6 +272,8 @@ export const SERVER_MESSAGES_EN: Record<string, string> = {
 };
 
 const ROW_MESSAGE = /^Ligne (\d+) : (.+)$/;
+const IGNORED_COLUMN = /^Colonne ignorée : « (.*) » \(colonne ([A-Z]+)\)\.$/;
+const UNTITLED_COLUMN = /^Colonne ([A-Z]+) sans en-tête ignorée\.$/;
 
 export function translate(lang: Lang, key: MessageKey, params: Record<string, string | number> = {}): string {
   return MESSAGES[lang][key].replace(/\{(\w+)\}/g, (match, name: string) => name in params ? String(params[name]) : match);
@@ -279,6 +283,10 @@ export function translateServer(lang: Lang, message: string): string {
   if (lang === 'fr') return message;
   const exact = SERVER_MESSAGES_EN[message];
   if (exact) return exact;
+  const ignored = IGNORED_COLUMN.exec(message);
+  if (ignored) return `Ignored column: “${ignored[1]}” (column ${ignored[2]}).`;
+  const untitled = UNTITLED_COLUMN.exec(message);
+  if (untitled) return `Column ${untitled[1]} without a header ignored.`;
   const row = ROW_MESSAGE.exec(message);
   const detail = row ? SERVER_MESSAGES_EN[row[2]] : undefined;
   return row && detail ? `Row ${row[1]}: ${detail}` : message;

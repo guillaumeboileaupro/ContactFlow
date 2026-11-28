@@ -27,6 +27,7 @@
 !tests/test_frontend_static.py
 !tests/test_maintenance.py
 !tests/test_manual_mail.py
+!tests/test_import_extra_columns.py
 !tests/test_imports.py
 !tests/test_secure_storage.py
 !tests/smoke.py

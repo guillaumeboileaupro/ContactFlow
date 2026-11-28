@@ -11,7 +11,11 @@ from defusedxml.common import DefusedXmlException
 from defusedxml.ElementTree import ParseError
 from defusedxml.ElementTree import iterparse as safe_iterparse
 from openpyxl import load_workbook
-from openpyxl.utils.cell import column_index_from_string, coordinate_from_string
+from openpyxl.utils.cell import (
+    column_index_from_string,
+    coordinate_from_string,
+    get_column_letter,
+)
 from openpyxl.utils.exceptions import CellCoordinatesException
 
 from backend.retention import apply_suppression
@@ -31,6 +35,8 @@ MAX_FILE = 5 * 1024 * 1024
 MAX_EXPANDED = 40 * 1024 * 1024
 MAX_ROWS = 10000
 SCHEMA_VERSION = 3
+MAX_EXTRA_COLUMNS = 16
+MAX_COLUMNS = len(HEADERS) + MAX_EXTRA_COLUMNS
 EMAIL = re.compile(r"^[^\s@]+@[^\s@]+\.[^\s@]+$")
 
 
@@ -38,9 +44,9 @@ class ImportErrorDetail(ValueError):
     """A safe validation error without contact values."""
 
 
-def validate_populated_range(sheet, data: bytes) -> int:
+def validate_populated_range(sheet, data: bytes) -> tuple[int, int]:
     """Check actual XML coordinates before openpyxl applies worksheet dimensions."""
-    last_row = 0
+    last_row = last_column = 0
     declared_row, declared_column = sheet.max_row, sheet.max_column
     with zipfile.ZipFile(io.BytesIO(data)) as archive:
         with archive.open(sheet._worksheet_path) as source:
@@ -51,18 +57,63 @@ def validate_populated_range(sheet, data: bytes) -> int:
                 ):
                     column, row = coordinate_from_string(element.attrib["r"])
                     column_number = column_index_from_string(column)
-                    if row > MAX_ROWS + 1 or column_number > len(HEADERS):
+                    if row > MAX_ROWS + 1 or column_number > MAX_COLUMNS:
                         raise ImportErrorDetail("Dimensions du classeur trop grandes.")
                     if (declared_row and row > declared_row) or (
                         declared_column and column_number > declared_column
                     ):
                         raise ImportErrorDetail("Dimensions du classeur incohérentes.")
                     last_row = max(last_row, row)
+                    last_column = max(last_column, column_number)
                 element.clear()
-    return last_row
+    return last_row, last_column
+
+
+def _normalized_header(value: object) -> str:
+    text = "" if value is None else str(value)
+    return text.replace("l'actualité", "l’actualité").strip().casefold()
+
+
+def extra_column_warnings(sheet, last_column: int) -> list[str]:
+    """Describe ignored columns after the nine expected ones; never read their cells."""
+    if last_column <= len(HEADERS):
+        return []
+    known = {_normalized_header(header) for header in HEADERS}
+    titles = next(
+        sheet.iter_rows(
+            min_row=1,
+            max_row=1,
+            min_col=len(HEADERS) + 1,
+            max_col=last_column,
+            values_only=True,
+        ),
+        (),
+    )
+    warnings = []
+    for offset, title in enumerate(titles, start=len(HEADERS) + 1):
+        letter = get_column_letter(offset)
+        if _normalized_header(title) in known:
+            raise ImportErrorDetail(
+                "En-têtes manquants, ambigus ou dans le mauvais ordre."
+            )
+        name = "".join(c for c in str(title or "") if c.isprintable()).strip()[:60]
+        warnings.append(
+            f"Colonne ignorée : « {name} » (colonne {letter})."
+            if name
+            else f"Colonne {letter} sans en-tête ignorée."
+        )
+    return warnings
 
 
 def parse_workbook(data: bytes) -> tuple[list[dict[str, str]], list[str]]:
+    rows, errors, _ = parse_workbook_report(data)
+    return rows, errors
+
+
+def parse_workbook_report(
+    data: bytes,
+) -> tuple[list[dict[str, str]], list[str], list[str]]:
+    """Return valid rows, blocking row errors and non-blocking warnings."""
     if not data or len(data) > MAX_FILE:
         raise ImportErrorDetail("Fichier vide ou trop volumineux.")
     try:
@@ -94,11 +145,11 @@ def parse_workbook(data: bytes) -> tuple[list[dict[str, str]], list[str]]:
         if len(workbook.worksheets) != 1:
             raise ImportErrorDetail("Le classeur doit contenir une seule feuille.")
         sheet = workbook.worksheets[0]
-        if sheet.max_column and sheet.max_column > len(HEADERS):
+        if sheet.max_column and sheet.max_column > MAX_COLUMNS:
             raise ImportErrorDetail("Nombre de colonnes invalide.")
         if sheet.max_row and sheet.max_row > MAX_ROWS + 1:
             raise ImportErrorDetail("Trop de lignes.")
-        last_row = validate_populated_range(sheet, data)
+        last_row, last_column = validate_populated_range(sheet, data)
         sheet.reset_dimensions()
         rows = sheet.iter_rows(max_row=last_row, max_col=len(HEADERS))
         header = next(rows, None)
@@ -113,6 +164,7 @@ def parse_workbook(data: bytes) -> tuple[list[dict[str, str]], list[str]]:
             raise ImportErrorDetail(
                 "En-têtes manquants, ambigus ou dans le mauvais ordre."
             )
+        warnings = extra_column_warnings(sheet, last_column)
         valid = []
         errors = []
         for number, cells in enumerate(rows, start=2):
@@ -143,7 +195,7 @@ def parse_workbook(data: bytes) -> tuple[list[dict[str, str]], list[str]]:
                 errors.append(f"Ligne {number} : adresse électronique invalide.")
                 continue
             valid.append(dict(zip(HEADERS, values, strict=True)) | {"email_key": email})
-        return valid, errors
+        return valid, errors, warnings
     except ImportErrorDetail:
         raise
     except (

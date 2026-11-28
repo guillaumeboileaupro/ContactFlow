@@ -64,7 +64,7 @@ function isContact(value: unknown): value is Contact {
         <div class="import-controls"><label>{{ t('chooseXlsx') }}<input type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" (change)="chooseFile($event)"></label><button type="button" class="secondary" [disabled]="!file() || importBusy()" (click)="preview()">{{ t('preview') }}</button></div>
         @if (importMessage(); as notice) { <p role="status">{{ show(notice) }}</p> }
         @if (importErrors().length) { <div role="alert"><p>{{ t('importFailed') }}</p><ul>@for (notice of importErrors(); track $index) { <li>{{ show(notice) }}</li> }</ul></div> }
-        @if (previewToken()) { <div class="preview"><h3>{{ t('previewTitle', {n: previewRows().length}) }}</h3><ul>@for (item of previewRows(); track $index) { <li>{{ item["E-mail"] }} · {{ item["Abonnement à l’actualité du groupe"] === 'Oui' ? t('consentYes') : t('consentDenied') }}</li> }</ul><button type="button" class="primary" [disabled]="importBusy() || mailBusy()" (click)="confirmImport()">{{ t('confirmImport') }}</button></div> }
+        @if (previewToken()) { <div class="preview"><h3>{{ t('previewTitle', {n: previewRows().length}) }}</h3>@if (previewWarnings().length) { <div role="status" class="warning"><p>{{ t('ignoredColumns') }}</p><ul>@for (notice of previewWarnings(); track $index) { <li>{{ show(notice) }}</li> }</ul></div> }<ul>@for (item of previewRows(); track $index) { <li>{{ item["E-mail"] }} · {{ item["Abonnement à l’actualité du groupe"] === 'Oui' ? t('consentYes') : t('consentDenied') }}</li> }</ul><button type="button" class="primary" [disabled]="importBusy() || mailBusy()" (click)="confirmImport()">{{ t('confirmImport') }}</button></div> }
       </section>
       <section class="import-panel" aria-labelledby="mail-title">
         <p class="eyebrow">{{ t('mailEyebrow') }}</p><h2 id="mail-title">{{ t('mailTitle') }}</h2>
@@ -114,9 +114,9 @@ function isContact(value: unknown): value is Contact {
     </main>
   `,
   styles: [`
-    :host{--bg:#f5f7f5;--surface:#ffffff;--surface-2:#f5f8f6;--border:#dce5df;--field-border:#6b8579;--text:#192c2a;--muted:#596d65;--accent:#287263;--primary:#176c57;--on-primary:#ffffff;--link:#174c40;--error:#a02626;--danger-border:#d9a3a3;--badge:#f2f3f1;--badge-text:#4d5c55;--allowed:#e7f5ed;--allowed-text:#136343;--focus:#178267;color-scheme:light}
-    :host([data-theme=dark]){--bg:#0f1715;--surface:#17221f;--surface-2:#1d2a26;--border:#2c3d37;--field-border:#6f8a7f;--text:#e3ece8;--muted:#a9bab3;--accent:#7fd4b8;--primary:#7fd4b8;--on-primary:#0f1715;--link:#a6e9d2;--error:#ff9b9b;--danger-border:#8a4a4a;--badge:#26332f;--badge-text:#c9d6d1;--allowed:#1f3d31;--allowed-text:#a6e9c8;--focus:#7fd4b8;color-scheme:dark}
-    @media (prefers-color-scheme: dark){:host([data-theme=system]){--bg:#0f1715;--surface:#17221f;--surface-2:#1d2a26;--border:#2c3d37;--field-border:#6f8a7f;--text:#e3ece8;--muted:#a9bab3;--accent:#7fd4b8;--primary:#7fd4b8;--on-primary:#0f1715;--link:#a6e9d2;--error:#ff9b9b;--danger-border:#8a4a4a;--badge:#26332f;--badge-text:#c9d6d1;--allowed:#1f3d31;--allowed-text:#a6e9c8;--focus:#7fd4b8;color-scheme:dark}}
+    :host{--bg:#f5f7f5;--surface:#ffffff;--surface-2:#f5f8f6;--border:#dce5df;--field-border:#6b8579;--text:#192c2a;--muted:#596d65;--accent:#287263;--primary:#176c57;--on-primary:#ffffff;--link:#174c40;--error:#a02626;--danger-border:#d9a3a3;--badge:#f2f3f1;--badge-text:#4d5c55;--allowed:#e7f5ed;--allowed-text:#136343;--focus:#178267;--warning-bg:#fff7e6;--warning-text:#5c3d00;--warning-border:#8a5a00;color-scheme:light}
+    :host([data-theme=dark]){--bg:#0f1715;--surface:#17221f;--surface-2:#1d2a26;--border:#2c3d37;--field-border:#6f8a7f;--text:#e3ece8;--muted:#a9bab3;--accent:#7fd4b8;--primary:#7fd4b8;--on-primary:#0f1715;--link:#a6e9d2;--error:#ff9b9b;--danger-border:#8a4a4a;--badge:#26332f;--badge-text:#c9d6d1;--allowed:#1f3d31;--allowed-text:#a6e9c8;--focus:#7fd4b8;--warning-bg:#2e2410;--warning-text:#f5d48a;--warning-border:#c99a3a;color-scheme:dark}
+    @media (prefers-color-scheme: dark){:host([data-theme=system]){--bg:#0f1715;--surface:#17221f;--surface-2:#1d2a26;--border:#2c3d37;--field-border:#6f8a7f;--text:#e3ece8;--muted:#a9bab3;--accent:#7fd4b8;--primary:#7fd4b8;--on-primary:#0f1715;--link:#a6e9d2;--error:#ff9b9b;--danger-border:#8a4a4a;--badge:#26332f;--badge-text:#c9d6d1;--allowed:#1f3d31;--allowed-text:#a6e9c8;--focus:#7fd4b8;--warning-bg:#2e2410;--warning-text:#f5d48a;--warning-border:#c99a3a;color-scheme:dark}}
     :host{display:block;color:var(--text);background:var(--bg);min-height:100vh;font-family:system-ui,-apple-system,sans-serif} *{box-sizing:border-box}
     .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
     .skip{position:absolute;left:16px;top:-60px;z-index:10;background:var(--primary);color:var(--on-primary);padding:10px 16px;border-radius:7px;font-weight:600}.skip:focus{top:12px}
@@ -125,7 +125,7 @@ function isContact(value: unknown): value is Contact {
     main{max-width:1248px;margin:auto;padding:40px 24px 70px}main:focus{outline:none}.overview,.panel-heading{display:flex;align-items:end;justify-content:space-between;gap:20px}.eyebrow{font-size:11px;letter-spacing:.12em;font-weight:700;color:var(--accent);margin:0 0 8px}h1{font-size:32px;letter-spacing:-.03em;margin:0}h2{font-size:20px;margin:0}.overview p:not(.eyebrow){color:var(--muted);margin:8px 0 0}
     .secondary{background:var(--surface);border:1px solid var(--field-border);border-radius:7px;padding:10px 16px;color:var(--link);font-weight:600;cursor:pointer;min-height:40px}.primary{background:var(--primary);color:var(--on-primary);border:1px solid var(--primary);border-radius:7px;padding:10px 16px;font-weight:600;cursor:pointer;min-height:40px}button:disabled{opacity:.5;cursor:not-allowed}
     .import-panel{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:22px;margin:24px 0 0}.import-panel p:not(.eyebrow){font-size:13px;color:var(--muted)}.import-controls{display:flex;flex-wrap:wrap;align-items:end;gap:12px}.import-controls label{max-width:360px}.import-panel .import-controls+.import-controls{margin-top:12px}
-    .preview{margin-top:18px}.preview ul{max-height:180px;overflow:auto;font-size:13px}.checkbox-label{display:flex;align-items:center;gap:8px;max-width:360px}.checkbox-label input{flex:none}.mail-preview pre{white-space:pre-wrap;background:var(--surface-2);padding:14px;border-radius:6px;font:inherit}.mail-actions{display:flex;flex-wrap:wrap;gap:8px}.danger{color:var(--error);border-color:var(--danger-border)}
+    .preview{margin-top:18px}.preview ul{max-height:180px;overflow:auto;font-size:13px}.warning{border-left:4px solid var(--warning-border);background:var(--warning-bg);color:var(--warning-text);padding:8px 12px;border-radius:4px;margin:10px 0}.warning p{margin:0;font-weight:600}.warning ul{margin:6px 0 0}.checkbox-label{display:flex;align-items:center;gap:8px;max-width:360px}.checkbox-label input{flex:none}.mail-preview pre{white-space:pre-wrap;background:var(--surface-2);padding:14px;border-radius:6px;font:inherit}.mail-actions{display:flex;flex-wrap:wrap;gap:8px}.danger{color:var(--error);border-color:var(--danger-border)}
     .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:28px 0}.stats article{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:20px;display:grid;gap:12px}.stats span,.panel-heading span{font-size:13px;color:var(--muted)}.stats strong{font-size:28px;font-weight:650}.stats strong.date{font-size:18px}
     .panel{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:24px}.filters{display:grid;grid-template-columns:2fr 1.3fr 1.1fr 1fr 1fr;gap:12px;margin:24px 0}label{display:grid;gap:7px;font-size:12px;font-weight:650}
     input,select{width:100%;min-height:40px;border:1px solid var(--field-border);border-radius:6px;padding:8px;background:var(--surface);color:var(--text);font:inherit}input[type=checkbox]{width:20px;min-height:20px;accent-color:var(--primary)}input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
@@ -145,7 +145,7 @@ class ContactFlowApp {
   readonly backupPass = signal(''); readonly restorePass = signal(''); readonly backupFile = signal<File | null>(null);
   readonly restoreConfirm = signal(false); readonly deleteConfirm = signal(false); readonly dataBusy = signal(false);
   readonly dataError = signal<Notice | null>(null); readonly dataMessage = signal<Notice | null>(null);
-  readonly importErrors = signal<Notice[]>([]); readonly previewToken = signal(''); readonly previewRows = signal<PreviewRow[]>([]);
+  readonly importErrors = signal<Notice[]>([]); readonly previewToken = signal(''); readonly previewRows = signal<PreviewRow[]>([]); readonly previewWarnings = signal<Notice[]>([]);
   readonly lang = signal<Lang>(this.initialLang()); readonly theme = signal<Theme>(this.initialTheme());
   constructor() {
     effect(() => { document.documentElement.lang = this.lang(); });
@@ -170,18 +170,19 @@ class ContactFlowApp {
   }
   chooseFile(event: Event): void {
     this.file.set(event.target instanceof HTMLInputElement ? event.target.files?.item(0) ?? null : null);
-    this.previewToken.set(''); this.previewRows.set([]); this.importErrors.set([]); this.importMessage.set(null);
+    this.previewToken.set(''); this.previewRows.set([]); this.previewWarnings.set([]); this.importErrors.set([]); this.importMessage.set(null);
   }
   async preview(): Promise<void> {
     const file = this.file(); if (!file) return;
-    this.importBusy.set(true); this.previewToken.set(''); this.importErrors.set([]); this.importMessage.set(null);
+    this.importBusy.set(true); this.previewToken.set(''); this.previewWarnings.set([]); this.importErrors.set([]); this.importMessage.set(null);
     try {
       const response = await fetch('/api/import/preview', {method:'POST', headers:{'Content-Type':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}, body:file});
       const value: unknown = await response.json();
       if (typeof value !== 'object' || value === null) throw new Error('invalid response');
       if (!response.ok) { this.importErrors.set(['error' in value && typeof value.error === 'string' ? {server: value.error} : {key: 'previewImpossible'}]); return; }
       if (!('rows' in value) || !Array.isArray(value.rows) || !value.rows.every(isPreviewRow) || !('errors' in value) || !Array.isArray(value.errors) || !value.errors.every((v: unknown) => typeof v === 'string') || !('token' in value)) throw new Error('invalid response');
-      this.previewRows.set(value.rows); this.importErrors.set(value.errors.map((message: string) => ({server: message}))); this.previewToken.set(typeof value.token === 'string' ? value.token : '');
+      this.previewRows.set(value.rows); this.importErrors.set(value.errors.map((message: string) => ({server: message})));
+      this.previewWarnings.set('warnings' in value && Array.isArray(value.warnings) ? value.warnings.filter((v: unknown): v is string => typeof v === 'string').map(message => ({server: message})) : []); this.previewToken.set(typeof value.token === 'string' ? value.token : '');
       if (!value.rows.length && !value.errors.length) this.importMessage.set({key: 'noRows'});
     } catch { this.importErrors.set([{key: 'previewFileError'}]); }
     finally { this.importBusy.set(false); }
@@ -192,7 +193,7 @@ class ContactFlowApp {
     try {
       const response = await fetch('/api/import/confirm', {method:'POST', headers:{'Content-Type':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','X-ContactFlow-Preview':token}, body:file});
       if (!response.ok) throw new Error('import failed');
-      this.previewRows.set([]); this.importMessage.set({key: 'importConfirmed'}); await this.load();
+      this.previewRows.set([]); this.previewWarnings.set([]); this.importMessage.set({key: 'importConfirmed'}); await this.load();
     } catch { this.importErrors.set([{key: 'importRetry'}]); }
     finally { this.importBusy.set(false); }
   }

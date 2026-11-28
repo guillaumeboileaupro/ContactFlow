@@ -51,6 +51,36 @@ def test_every_backend_message_has_an_english_translation() -> None:
     assert messages <= english_keys(), sorted(messages - english_keys())
 
 
+def column_warning_samples() -> list[str]:
+    """Render each backend "Colonne ..." f-string with sample values."""
+    samples = []
+    for path in (ROOT / "backend").glob("*.py"):
+        for node in ast.walk(ast.parse(path.read_text())):
+            if isinstance(node, ast.JoinedStr):
+                first = node.values[0]
+                if isinstance(first, ast.Constant) and str(first.value).startswith(
+                    "Colonne"
+                ):
+                    samples.append("".join(
+                        part.value if isinstance(part, ast.Constant) else "J"
+                        for part in node.values
+                    ))
+    return samples
+
+
+def test_column_warnings_have_an_english_pattern() -> None:
+    samples = column_warning_samples()
+    assert len(samples) == 2
+    patterns = [
+        re.compile(pattern)
+        for pattern in re.findall(
+            r"^const \w+ = /(\^Colonne.+\$)/;$", I18N, re.MULTILINE
+        )
+    ]
+    for sample in samples:
+        assert any(p.fullmatch(sample) for p in patterns), sample
+
+
 def test_french_and_english_catalogues_have_the_same_keys() -> None:
     def keys(name: str) -> list[str]:
         start = I18N.index(f"const {name}")
@@ -89,6 +119,7 @@ TEXT_PAIRS = [
     ("muted", "surface-2"), ("muted", "bg"), ("accent", "surface"),
     ("link", "surface"), ("on-primary", "primary"), ("error", "surface"),
     ("badge-text", "badge"), ("allowed-text", "allowed"),
+    ("warning-text", "warning-bg"),
 ]
 UI_PAIRS = [("field-border", "surface"), ("focus", "surface"), ("focus", "bg")]
 

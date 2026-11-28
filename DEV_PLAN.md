@@ -15,3 +15,22 @@ Perform all development workflows and create all working files and directories e
 
 ## Mandatory execution and quality gate
 Work in the existing local ContactFlow checkout only. Verify pwd, git rev-parse --show-toplevel and git worktree list before starting. No external worktrees, duplicate clones, sibling projects, external working files or backups; do not delete unrelated user files. Keep project-created temporary files inside ignored repository directories; if a tool requires an exception, stop and request approval. One agent per branch and PR. Independent review is required before merge; avoid repeated review loops. The implementing agent applies the relevant skill while coding, runs targeted tests and automated security checks, performs one focused final self-check of the changed diff, and records evidence and actual elapsed time. Fix confirmed P0/P1 before marking ready; if disputed, provide reproducible technical evidence; if blocked, report it and do not merge. Add regression tests for fixes. CI must pass; human authorizes merge. Never bypass checks, force push, fabricate results or include AI attribution trailers. Keep token use low: inspect only relevant files, avoid repeated full scans and redundant reports. Never access real contact data in development. No political persuasion or sensitive profiling.
+
+## V2 - Local synchronization and MCP feasibility (proposed 2026-11-28)
+
+Preserve V1 functionality and finish T06 before starting V2. Scope: neutral administrative contact management only. No political persuasion, sensitive profiling, automatic outreach or automated recipient-list generation based on political membership. Keep the existing manual communication workflow and explicit human authorization. No automatic sending or browser automation is authorized by this plan. No external MCP exposure, contact data in AI context, or credentials in Git.
+
+| Task | Deliverable | Agent estimate | Dependency |
+|---|---|---|---|
+| T07 | CSV parser, schema validation and transactional local synchronization | 15-25 min | T06 |
+| T08 | Document authorized export workflow and assess supported read-only retrieval options; use synthetic files for development | TBD | User walkthrough |
+| T09 | Local scheduled validation/import of approved files; retry, idempotency, aggregate logs | 15-25 min | T07, T08 |
+| T10 | Local MCP feasibility: aggregate import status and health only, authentication and least privilege; no contact disclosure or send tools | 20-40 min | T09 |
+| T11 | Verify official Proton Free integration capabilities and constraints; preserve manual workflow if unsupported | TBD | Provider verification |
+| T12 | Preserve manual confirmation and history; test opt-outs and duplicate prevention | 25-40 min | T07 |
+| T13 | Dashboard for import status, aggregate errors and last successful synchronization | 20-30 min | T09 |
+| T14 | Targeted regression, security and documentation checks | 20-30 min | T07-T13 |
+
+Known subtotal: 115-190 min, excluding T08/T11, CI and corrections. Estimates are provisional. CSV delimiter, encoding, exact headers, snapshot versus incremental export semantics, multiple sources and authorized acquisition method remain to be confirmed. Existing XLSX schema is a reference, not proof of CSV format. No absence-based deletion until snapshot semantics are verified. Preserve opt-outs and history; only literal Oui can satisfy the subscription gate, which is not sufficient proof of legal authorization. No silent widening of permissions. Proton Free sending is not assumed to be available through an official interface. Any change to communication permissions requires a separate scope decision.
+
+One branch and one PR per task, no direct commits to main, no external worktree, no force push, no redundant review cycles, CI and human approval required. Use synthetic fixtures only. Do not start implementation from this planning PR.
