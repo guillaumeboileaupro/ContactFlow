@@ -60,7 +60,7 @@ La PR #9 a été fusionnée le 28 novembre 2026 (`a0d4a3e`) sans revue indépend
 
 Les tâches T01 à T06 sont fusionnées. Restent ouverts :
 - la [checklist de recette manuelle](docs/MANUAL_TESTS.md), non exécutée : aucun parcours n’a été vérifié dans un navigateur réel ;
-- une revue indépendante a posteriori des PR #8, #9, #11 et #13, fusionnées sans revue ;
+- une revue indépendante a posteriori des PR #8, #9, #11, #13 et #15, fusionnées sans revue ;
 - l’import du fichier de référence comportant une colonne supplémentaire, à vérifier par l’utilisateur ;
 - la vérification dans un navigateur des lignes M07 et M07b de la checklist, ajoutées avec le correctif P3.
 
@@ -78,12 +78,12 @@ Résultats locaux : 42 tests Python, Ruff, Bandit, build Angular, étape Docker 
 
 | ID | Owner | Status |
 |---|---|---|
-| T07 | Claude Code | En revue · [#15](https://github.com/guillaumeboileaupro/ContactFlow/pull/15) |
+| T07 | Claude Code | Fusionnée sans revue indépendante (autorisation humaine explicite) · [#15](https://github.com/guillaumeboileaupro/ContactFlow/pull/15) |
 | T08 | Codex | Awaiting export walkthrough |
 | T09 | Codex | Blocked T07/T08 |
 | T10 | Codex | Blocked T09 |
 | T11 | Codex | Feasibility pending |
-| T12 | Codex | Blocked T07 |
+| T12 | Claude Code | En revue |
 | T13 | Codex | Blocked T09 |
 | T14 | Codex | Blocked T07-T13 |
 
@@ -104,3 +104,24 @@ Tests : 53 tests Python, dont 3 de régression qui échouent sur le code précé
 Décision humaine (28 novembre 2026) : T07 est attribuée à Claude Code et construite sur une hypothèse de format documentée dans `SPEC.md`, faute d’export CSV réel examiné (T08). Le module `backend/csv_import.py` produit les mêmes lignes que l’import XLSX : validation des en-têtes et des lignes mise en commun dans `imports.py`, même règle pour les colonnes supplémentaires, même import transactionnel et additif (aucune suppression sur absence), persistance des désinscriptions. UTF-8 seul (BOM toléré), séparateur `;` ou `,` détecté sans ambiguïté, guillemets stricts, NUL refusé, 4 096 caractères au plus par champ, 10 000 lignes au plus. Le jeton de prévisualisation est lié au contenu et au type du fichier. L’interface accepte `.csv`, et les nouveaux messages sont traduits.
 
 Résultats locaux : 67 tests Python, dont 14 CSV ; un CSV et un XLSX de mêmes lignes produisent un résultat identique. Deux mutations volontaires (BOM non géré, mode strict retiré) font échouer les tests. Ruff, Bandit et build Angular réussis. Non vérifié : un export CSV réel (T08) et le parcours dans un navigateur (M03b). L’idempotence (réimport sans nouvelle ligne d’historique) relève de T09. Temps mesuré : 4 min 5 s de la création de la branche à la documentation, hors CI.
+
+## T07 · Fusion
+
+PR #15 fusionnée le 28 novembre 2026 (`76cdb5b`) sans revue indépendante, sur autorisation humaine explicite ; CI verte sur `e229d02`, avec 67 tests.
+
+## T12 · Vérifications locales
+
+Décision humaine (28 novembre 2026) : T12 est attribuée à Claude Code. `tests/test_history_guarantees.py` vérifie, par l’API HTTP et pour les deux formats (XLSX puis CSV, CSV puis XLSX, CSV puis CSV) :
+- persistance de la désinscription ;
+- accumulation de l’historique, avec affichage de la dernière version ;
+- maintien d’un accueil enregistré après réimport, et refus des doublons ;
+- fusion des variantes de casse, avec refus en cas de consentement contradictoire dans un même fichier ;
+- enregistrement d’un envoi après réimport, mais refus si l’abonnement a été retiré entre-temps ;
+- maintien de la désinscription et de l’accueil d’un contact supprimé puis réimporté ;
+- absence de modification d’un contact absent d’un fichier ultérieur.
+
+Aucune anomalie trouvée : les garanties existantes tiennent pour le CSV. Deux mutations volontaires (désinscription non persistante, contrôle d’accueil retiré) font échouer 3 puis 5 des 17 tests.
+
+Écart ouvert, décision humaine requise : R06 prévoit qu’une désinscription persiste « jusqu’à vérification explicite », mais aucune action ne permet de la lever après vérification. Aujourd’hui, une désinscription est définitive, sauf suppression puis réimport, qui la conserve aussi. Il faut décider si une levée manuelle, confirmée et tracée, doit être ajoutée.
+
+Résultats locaux : 84 tests Python, Ruff et Bandit réussis. Temps mesuré : 57 s, de la création de la branche à la documentation, hors CI.
