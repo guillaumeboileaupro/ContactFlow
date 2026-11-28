@@ -7,7 +7,7 @@
 | T03 | Codex | 3h | 1 min 26 s measured to local checks; CI excluded | Fusionnée | [#6](https://github.com/guillaumeboileaupro/ContactFlow/pull/6) | 26 tests Python, build Angular, Ruff et Bandit réussis localement |
 | T04 | Codex | 3h | 2 min 44 s measured to local checks; CI excluded | Fusionnée | [#7](https://github.com/guillaumeboileaupro/ContactFlow/pull/7) | 32 tests synthétiques, Ruff, Bandit et build Angular réussis localement |
 | T05 | Claude Code | 3h | 12 min 36 s measured to local checks, T04 merge wait included; CI excluded | Fusionnée sans revue indépendante (autorisation humaine explicite) | [#8](https://github.com/guillaumeboileaupro/ContactFlow/pull/8) | 38 tests synthétiques, Ruff, Bandit, build Angular, smoke Compose et scans Trivy réussis localement |
-| T06 | Claude Code | 3h | 7 min 0 s measured to local checks; CI excluded | En revue | [#9](https://github.com/guillaumeboileaupro/ContactFlow/pull/9) | 42 tests Python dont 4 statiques (traductions, contrastes), Ruff, Bandit, build Angular, étape Docker `test`, smoke Compose, Trivy `fs` et `config` réussis localement ; recette manuelle non exécutée |
+| T06 | Claude Code | 3h | 7 min 0 s measured to local checks; CI excluded | Fusionnée sans revue indépendante (autorisation humaine explicite) | [#9](https://github.com/guillaumeboileaupro/ContactFlow/pull/9) | 50 tests Python après intégration du correctif #11 (42 à l’ouverture), dont 5 statiques (traductions, contrastes), Ruff, Bandit, build Angular, étape Docker `test`, smoke Compose, Trivy `fs` et `config` réussis localement ; recette manuelle non exécutée |
 
 ## T01 · Vérifications du 25 novembre 2026
 
@@ -52,6 +52,18 @@ Résultats locaux : 38 tests Python synthétiques, Ruff, Bandit, build Angular, 
 
 La PR #8 a été fusionnée le 25 novembre 2026 sans revue indépendante, sur autorisation humaine explicite ; CI verte sur `6eaf6cf`. Une revue indépendante a posteriori reste recommandée.
 
+## T06 · Fusion
+
+La PR #9 a été fusionnée le 28 novembre 2026 (`a0d4a3e`) sans revue indépendante, sur autorisation humaine explicite. Elle intégrait le correctif #11 (commit `24bc05d`) ; CI verte sur ce commit, avec 50 tests.
+
+## État de la V1 au 28 novembre 2026
+
+Les tâches T01 à T06 sont fusionnées. Restent ouverts :
+- la [checklist de recette manuelle](docs/MANUAL_TESTS.md), non exécutée : aucun parcours n’a été vérifié dans un navigateur réel ;
+- une revue indépendante a posteriori des PR #8, #9 et #11, fusionnées sans revue ;
+- l’import du fichier de référence comportant une colonne supplémentaire, à vérifier par l’utilisateur ;
+- les trois points mineurs (P3) de la revue de T04, non corrigés : confirmation refusée après un réimport, une seule préparation valide à la fois, contacts déjà accueillis encore sélectionnables.
+
 ## T06 · Vérifications locales
 
 Décision humaine : T06 est attribuée à Claude Code et l’interdiction d’automatiser un navigateur est maintenue ; les tests de bout en bout sont remplacés par la [checklist manuelle](docs/MANUAL_TESTS.md) et par des tests Python.
@@ -64,7 +76,7 @@ Résultats locaux : 42 tests Python, Ruff, Bandit, build Angular, étape Docker 
 
 | ID | Owner | Status |
 |---|---|---|
-| T07 | Codex | Blocked T06 |
+| T07 | Codex | Unblocked (T06 merged), not started |
 | T08 | Codex | Awaiting export walkthrough |
 | T09 | Codex | Blocked T07/T08 |
 | T10 | Codex | Blocked T09 |
