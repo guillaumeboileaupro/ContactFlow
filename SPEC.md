@@ -19,3 +19,6 @@ The source workbook has these nine literal column headers, in the supplied order
 | 9 | Abonnement à l’actualité du groupe | Text: Oui / Non |
 
 The last header in the supplied export contains U+2019; an ASCII apostrophe variant may be accepted as an explicit alias. Report missing or ambiguous headers before writing anything. Example timestamp (synthetic): 2025-12-09T14:33:03+01:00. Preserve the offset or equivalent UTC instant; use calendar dates consistently. Keep telephone values as text, preserving the international prefix. Known status labels are Animateur, Animatrice, Membre gestionnaire, Membre actif du groupe; preserve unfamiliar labels without inferring attributes. Handle at least 500 rows. Preview validation errors, normalize email for deduplication, preserve history across repeated imports, and retain explicit opt-outs. Missing, unknown, conflicting or Non consent fails closed. Do not use real records in fixtures, Git, logs or agent sessions. Use only synthetic data. Scope remains neutral contact administration; no profiling or persuasion.
+
+## Proposed V2 scope
+Local CSV synchronization and aggregate import status are planned in DEV_PLAN.md. Existing communication restrictions remain unchanged. Official export and Proton capabilities must be validated before any integration decision. No real data may enter agent or MCP context.

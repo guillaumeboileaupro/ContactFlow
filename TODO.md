@@ -47,3 +47,16 @@ Préparation neutre avec copie Cci, objet et corps après revalidation ; confirm
 Sauvegarde chiffrée par phrase secrète (scrypt N = 2^17, AES-256-GCM), indépendante de la clé locale ; restauration confirmée avec contrôle d’intégrité, de version et de schéma exact (déclencheurs, vues et tables inconnues refusés), coût scrypt borné. La restauration conserve les désinscriptions, accueils et suppressions postérieurs à la sauvegarde ; une sauvegarde d’une autre installation est refusée si des suppressions existent localement. Suppression confirmée et atomique avec `secure_delete` et VACUUM ; empreinte HMAC salée conservée pour maintenir désinscription et accueil au réimport. Restauration et suppression invalident les messages préparés. En-têtes de sécurité (CSP, anti-cadre, nosniff, no-referrer). CI : contrôle de l’espace de travail, scan Trivy de configuration du Dockerfile, annulation des exécutions de PR remplacées, smoke test avec aller-retour de sauvegarde dans le conteneur.
 
 Résultats locaux : 38 tests Python synthétiques, Ruff, Bandit, build Angular, étape Docker `test`, smoke Compose (projet jetable `contactflow-t05`) et scans Trivy `fs` et `config` réussis. Deux mutations volontaires (fusion de restauration désactivée, suppression non sécurisée) ont fait échouer les tests ciblés. Non vérifié : parcours navigateur (téléchargement, sélection de fichier) ; Trivy ne couvre pas Compose ni le workflow. Aucune durée de conservation automatique : décision humaine requise. Revue indépendante et approbation humaine attendues. Temps mesuré : 12 min 36 s depuis la création de la branche, attente de la fusion de T04 comprise, hors CI.
+
+## V2 backlog (proposed, not started)
+
+| ID | Owner | Status |
+|---|---|---|
+| T07 | Codex | Blocked T06 |
+| T08 | Codex | Awaiting export walkthrough |
+| T09 | Codex | Blocked T07/T08 |
+| T10 | Codex | Blocked T09 |
+| T11 | Codex | Feasibility pending |
+| T12 | Codex | Blocked T07 |
+| T13 | Codex | Blocked T09 |
+| T14 | Codex | Blocked T07-T13 |
