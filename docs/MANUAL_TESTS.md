@@ -39,7 +39,8 @@ L’automatisation de navigateur est interdite dans ce projet (`AGENTS.md`). Cet
 | M04 | Rechercher « emma ». Filtrer par statut, par abonnement, puis par dates, y compris avec une date de début postérieure à la date de fin. | La liste se met à jour. Une date de début postérieure à la date de fin affiche une alerte. | ☐ |
 | M05 | Sélectionner alice, cocher la clause téléphone et prévisualiser. Copier les Cci, l’objet et le message, puis coller dans un éditeur. | Le contenu collé est identique à l’aperçu et ne contient qu’une adresse en Cci. | ☐ |
 | M06 | Sélectionner bruno avec la clause téléphone. | La préparation est refusée, car bruno a un téléphone. | ☐ |
-| M07 | Préparer un message pour alice, puis cliquer sur « J’ai envoyé ce message ». Essayer ensuite de préparer à nouveau un message pour alice. | La colonne Bienvenue indique « Envoi enregistré » avec une date UTC. La deuxième préparation est refusée. | ☐ |
+| M07 | Préparer un message pour alice, puis cliquer sur « J’ai envoyé ce message ». Sélectionner ensuite alice et david. | La colonne Bienvenue indique « Envoi enregistré » avec une date UTC. « 1 contact(s) déjà accueilli(s) exclu(s) du message. » s’affiche. Avec alice seule, le bouton Prévisualiser est désactivé. | ☐ |
+| M07b | Préparer un message pour alice, réimporter `synthetic-contacts.xlsx`, puis cliquer sur « J’ai envoyé ce message ». | L’envoi est enregistré malgré le réimport. | ☐ |
 | M08 | Sélectionner chloe et préparer un message. | La préparation est refusée, car l’abonnement n’est pas autorisé. | ☐ |
 | M09 | Saisir une phrase secrète de 12 caractères ou plus, puis télécharger la sauvegarde. | Un fichier `contactflow-AAAAMMJJ-HHMMSS.cfbackup` est téléchargé et le champ de phrase secrète est vidé. | ☐ |
 | M10 | Sélectionner emma, cocher la confirmation, puis supprimer. | emma disparaît de la liste et le total passe à 4. | ☐ |
