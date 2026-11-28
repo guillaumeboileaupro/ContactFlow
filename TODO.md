@@ -78,7 +78,7 @@ Résultats locaux : 42 tests Python, Ruff, Bandit, build Angular, étape Docker 
 
 | ID | Owner | Status |
 |---|---|---|
-| T07 | Claude Code | En revue |
+| T07 | Claude Code | En revue · [#15](https://github.com/guillaumeboileaupro/ContactFlow/pull/15) |
 | T08 | Codex | Awaiting export walkthrough |
 | T09 | Codex | Blocked T07/T08 |
 | T10 | Codex | Blocked T09 |
