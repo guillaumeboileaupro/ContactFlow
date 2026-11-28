@@ -74,21 +74,11 @@ def _normalized_header(value: object) -> str:
     return text.replace("l'actualité", "l’actualité").strip().casefold()
 
 
-def extra_column_warnings(sheet, last_column: int) -> list[str]:
-    """Describe ignored columns after the nine expected ones; never read their cells."""
-    if last_column <= len(HEADERS):
-        return []
+def extra_titles_warnings(titles: list[object]) -> list[str]:
+    """Warnings for ignored columns after the nine expected ones (titles only)."""
+    if len(titles) > MAX_EXTRA_COLUMNS:
+        raise ImportErrorDetail("Nombre de colonnes invalide.")
     known = {_normalized_header(header) for header in HEADERS}
-    titles = next(
-        sheet.iter_rows(
-            min_row=1,
-            max_row=1,
-            min_col=len(HEADERS) + 1,
-            max_col=last_column,
-            values_only=True,
-        ),
-        (),
-    )
     warnings = []
     for offset, title in enumerate(titles, start=len(HEADERS) + 1):
         letter = get_column_letter(offset)
@@ -103,6 +93,48 @@ def extra_column_warnings(sheet, last_column: int) -> list[str]:
             else f"Colonne {letter} sans en-tête ignorée."
         )
     return warnings
+
+
+def check_header(titles: list[object]) -> list[str]:
+    """Require the nine headers first, in order; return extra-column warnings."""
+    expected = [
+        x.replace("l'actualité", "l’actualité") if isinstance(x, str) else x
+        for x in titles[: len(HEADERS)]
+    ]
+    if tuple(expected) != HEADERS:
+        raise ImportErrorDetail("En-têtes manquants, ambigus ou dans le mauvais ordre.")
+    return extra_titles_warnings(list(titles[len(HEADERS) :]))
+
+
+def check_values(number: int, values: list[str]) -> tuple[dict[str, str] | None, str]:
+    """Validate one row of nine text values; return the row or a safe error."""
+    email = values[4].strip().casefold()
+    try:
+        stamp = datetime.fromisoformat(values[7])
+        if stamp.tzinfo is None or stamp.utcoffset() is None:
+            raise ValueError
+    except ValueError:
+        return None, f"Ligne {number} : date ISO avec fuseau requise."
+    if not EMAIL.fullmatch(email):
+        return None, f"Ligne {number} : adresse électronique invalide."
+    return dict(zip(HEADERS, values, strict=True)) | {"email_key": email}, ""
+
+
+def extra_column_warnings(sheet, last_column: int) -> list[str]:
+    """Describe ignored columns after the nine expected ones; never read their cells."""
+    if last_column <= len(HEADERS):
+        return []
+    titles = next(
+        sheet.iter_rows(
+            min_row=1,
+            max_row=1,
+            min_col=len(HEADERS) + 1,
+            max_col=last_column,
+            values_only=True,
+        ),
+        (),
+    )
+    return extra_titles_warnings(list(titles))
 
 
 def parse_workbook(data: bytes) -> tuple[list[dict[str, str]], list[str]]:
@@ -155,15 +187,7 @@ def parse_workbook_report(
         header = next(rows, None)
         if header is None:
             raise ImportErrorDetail("En-têtes absents.")
-        actual = [cell.value for cell in header]
-        actual = [
-            x.replace("l'actualité", "l’actualité") if isinstance(x, str) else x
-            for x in actual
-        ]
-        if tuple(actual) != HEADERS:
-            raise ImportErrorDetail(
-                "En-têtes manquants, ambigus ou dans le mauvais ordre."
-            )
+        check_header([cell.value for cell in header])
         warnings = extra_column_warnings(sheet, last_column)
         valid = []
         errors = []
@@ -183,18 +207,11 @@ def parse_workbook_report(
                     f"Ligne {number} : toutes les valeurs doivent être du texte."
                 )
                 continue
-            email = values[4].strip().casefold()
-            try:
-                stamp = datetime.fromisoformat(values[7])
-                if stamp.tzinfo is None or stamp.utcoffset() is None:
-                    raise ValueError
-            except ValueError:
-                errors.append(f"Ligne {number} : date ISO avec fuseau requise.")
-                continue
-            if not EMAIL.fullmatch(email):
-                errors.append(f"Ligne {number} : adresse électronique invalide.")
-                continue
-            valid.append(dict(zip(HEADERS, values, strict=True)) | {"email_key": email})
+            checked, error = check_values(number, values)
+            if checked is None:
+                errors.append(error)
+            else:
+                valid.append(checked)
         return valid, errors, warnings
     except ImportErrorDetail:
         raise

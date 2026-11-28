@@ -12,6 +12,7 @@
 !backend/app.py
 !backend/backup.py
 !backend/contacts_api.py
+!backend/csv_import.py
 !backend/http_guard.py
 !backend/import_api.py
 !backend/imports.py
@@ -24,6 +25,7 @@
 !tests/
 !tests/test_app.py
 !tests/test_contacts.py
+!tests/test_csv_import.py
 !tests/test_frontend_static.py
 !tests/test_maintenance.py
 !tests/test_manual_mail.py

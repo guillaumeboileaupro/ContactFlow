@@ -78,7 +78,7 @@ Résultats locaux : 42 tests Python, Ruff, Bandit, build Angular, étape Docker 
 
 | ID | Owner | Status |
 |---|---|---|
-| T07 | Codex | Unblocked (T06 merged), not started |
+| T07 | Claude Code | En revue |
 | T08 | Codex | Awaiting export walkthrough |
 | T09 | Codex | Blocked T07/T08 |
 | T10 | Codex | Blocked T09 |
@@ -98,3 +98,9 @@ Constat (28 novembre 2026) : un export de référence avec une 10e colonne perso
 3. Les contacts déjà accueillis restent sélectionnables (suppression), mais sont exclus de la préparation du message, avec une indication ; le serveur continue de refuser toute préparation qui les inclurait.
 
 Tests : 53 tests Python, dont 3 de régression qui échouent sur le code précédent ; build Angular réussi. README et checklist (M07, M07b) mis à jour. PR #13 fusionnée le 28 novembre 2026 (`32fe875`) sans revue indépendante, sur autorisation humaine explicite ; CI verte sur `25226a8`, avec 53 tests.
+
+## T07 · Vérifications locales
+
+Décision humaine (28 novembre 2026) : T07 est attribuée à Claude Code et construite sur une hypothèse de format documentée dans `SPEC.md`, faute d’export CSV réel examiné (T08). Le module `backend/csv_import.py` produit les mêmes lignes que l’import XLSX : validation des en-têtes et des lignes mise en commun dans `imports.py`, même règle pour les colonnes supplémentaires, même import transactionnel et additif (aucune suppression sur absence), persistance des désinscriptions. UTF-8 seul (BOM toléré), séparateur `;` ou `,` détecté sans ambiguïté, guillemets stricts, NUL refusé, 4 096 caractères au plus par champ, 10 000 lignes au plus. Le jeton de prévisualisation est lié au contenu et au type du fichier. L’interface accepte `.csv`, et les nouveaux messages sont traduits.
+
+Résultats locaux : 67 tests Python, dont 14 CSV ; un CSV et un XLSX de mêmes lignes produisent un résultat identique. Deux mutations volontaires (BOM non géré, mode strict retiré) font échouer les tests. Ruff, Bandit et build Angular réussis. Non vérifié : un export CSV réel (T08) et le parcours dans un navigateur (M03b). L’idempotence (réimport sans nouvelle ligne d’historique) relève de T09. Temps mesuré : 4 min 5 s de la création de la branche à la documentation, hors CI.

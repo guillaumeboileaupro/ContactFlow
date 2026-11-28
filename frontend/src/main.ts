@@ -5,6 +5,11 @@ import { isLang, isTheme, Lang, MessageKey, Theme, translate, translateServer } 
 /** A message shown to the user, kept untranslated so it follows language changes. */
 type Notice = { key: MessageKey; params?: Record<string, string | number> } | { server: string };
 
+/** Content type sent to the import API, chosen from the extension (browsers disagree on CSV types). */
+function importType(file: File): string {
+  return file.name.toLowerCase().endsWith('.csv') ? 'text/csv' : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+}
+
 function stored(name: string): string | null {
   try { return localStorage.getItem(name); } catch { return null; }
 }
@@ -61,7 +66,7 @@ function isContact(value: unknown): value is Contact {
       @if (error(); as notice) { <p role="alert" class="error">{{ show(notice) }}</p> }
       <section class="import-panel" aria-labelledby="import-title">
         <div><p class="eyebrow">{{ t('importEyebrow') }}</p><h2 id="import-title">{{ t('importTitle') }}</h2><p>{{ t('importIntro') }}</p></div>
-        <div class="import-controls"><label>{{ t('chooseXlsx') }}<input type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" (change)="chooseFile($event)"></label><button type="button" class="secondary" [disabled]="!file() || importBusy()" (click)="preview()">{{ t('preview') }}</button></div>
+        <div class="import-controls"><label>{{ t('chooseXlsx') }}<input type="file" accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" (change)="chooseFile($event)"></label><button type="button" class="secondary" [disabled]="!file() || importBusy()" (click)="preview()">{{ t('preview') }}</button></div>
         @if (importMessage(); as notice) { <p role="status">{{ show(notice) }}</p> }
         @if (importErrors().length) { <div role="alert"><p>{{ t('importFailed') }}</p><ul>@for (notice of importErrors(); track $index) { <li>{{ show(notice) }}</li> }</ul></div> }
         @if (previewToken()) { <div class="preview"><h3>{{ t('previewTitle', {n: previewRows().length}) }}</h3>@if (previewWarnings().length) { <div role="status" class="warning"><p>{{ t('ignoredColumns') }}</p><ul>@for (notice of previewWarnings(); track $index) { <li>{{ show(notice) }}</li> }</ul></div> }<ul>@for (item of previewRows(); track $index) { <li>{{ item["E-mail"] }} · {{ item["Abonnement à l’actualité du groupe"] === 'Oui' ? t('consentYes') : t('consentDenied') }}</li> }</ul><button type="button" class="primary" [disabled]="importBusy() || mailBusy()" (click)="confirmImport()">{{ t('confirmImport') }}</button></div> }
@@ -177,7 +182,7 @@ class ContactFlowApp {
     const file = this.file(); if (!file) return;
     this.importBusy.set(true); this.previewToken.set(''); this.previewWarnings.set([]); this.importErrors.set([]); this.importMessage.set(null);
     try {
-      const response = await fetch('/api/import/preview', {method:'POST', headers:{'Content-Type':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}, body:file});
+      const response = await fetch('/api/import/preview', {method:'POST', headers:{'Content-Type':importType(file)}, body:file});
       const value: unknown = await response.json();
       if (typeof value !== 'object' || value === null) throw new Error('invalid response');
       if (!response.ok) { this.importErrors.set(['error' in value && typeof value.error === 'string' ? {server: value.error} : {key: 'previewImpossible'}]); return; }
@@ -192,7 +197,7 @@ class ContactFlowApp {
     const file = this.file(); const token = this.previewToken(); if (!file || !token) return;
     this.importBusy.set(true); this.previewToken.set('');
     try {
-      const response = await fetch('/api/import/confirm', {method:'POST', headers:{'Content-Type':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','X-ContactFlow-Preview':token}, body:file});
+      const response = await fetch('/api/import/confirm', {method:'POST', headers:{'Content-Type':importType(file),'X-ContactFlow-Preview':token}, body:file});
       if (!response.ok) throw new Error('import failed');
       this.previewRows.set([]); this.previewWarnings.set([]); this.importMessage.set({key: 'importConfirmed'}); await this.load();
     } catch { this.importErrors.set([{key: 'importRetry'}]); }

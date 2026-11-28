@@ -22,3 +22,14 @@ The last header in the supplied export contains U+2019; an ASCII apostrophe vari
 
 ## Proposed V2 scope
 Local CSV synchronization and aggregate import status are planned in DEV_PLAN.md. Existing communication restrictions remain unchanged. Official export and Proton capabilities must be validated before any integration decision. No real data may enter agent or MCP context.
+
+## CSV import · working hypothesis (T07, to confirm in T08)
+
+No real CSV export has been examined yet. Until T08 confirms the format, a CSV file is accepted under these assumptions, which are documented and tested as such:
+- the same nine columns as the XLSX contract, in the same order, with the same apostrophe alias and the same rule for up to 16 ignored extra columns;
+- UTF-8, with or without BOM; any other encoding is rejected rather than guessed;
+- a semicolon or comma delimiter, detected from the header row; the file is rejected unless exactly one of them yields the expected headers;
+- RFC 4180 quoting (quoted fields may contain delimiters and line breaks); malformed quoting rejects the file;
+- the same per-row validation as XLSX (text values, ISO 8601 timestamp with offset, email); empty trailing fields are tolerated;
+- the same additive, transactional import: a contact absent from a file is never deleted or changed, and opt-outs persist.
+The API takes the file with the `text/csv` content type; the preview token is bound to both the content and the type.

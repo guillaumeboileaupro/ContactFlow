@@ -1,12 +1,15 @@
 """Write a synthetic contact workbook for the manual checklist.
 
-Usage: PYTHONPATH=. uv run python tests/make_synthetic_workbook.py [path] [--invalid]
+Usage: PYTHONPATH=. uv run python tests/make_synthetic_workbook.py [path]
+       [--invalid] [--csv]
 
 Every value is invented (example.test domain). The default path is inside the
 ignored .test-tmp/ directory. --invalid adds one row with a date that has no
-time zone, to check that the preview reports an error.
+time zone, to check that the preview reports an error. --csv writes a UTF-8
+CSV (BOM, semicolon, CRLF) with the same rows instead of a workbook.
 """
 
+import csv
 import sys
 from pathlib import Path
 
@@ -27,8 +30,10 @@ ROWS = [
 
 
 def main(argv: list[str]) -> Path:
-    args = [a for a in argv if a != "--invalid"]
-    target = Path(args[0]) if args else Path(".test-tmp/synthetic-contacts.xlsx")
+    args = [a for a in argv if a not in {"--invalid", "--csv"}]
+    as_csv = "--csv" in argv
+    default = ".test-tmp/synthetic-contacts." + ("csv" if as_csv else "xlsx")
+    target = Path(args[0]) if args else Path(default)
     target.parent.mkdir(parents=True, exist_ok=True)
     book = Workbook()
     sheet = book.active
@@ -43,7 +48,12 @@ def main(argv: list[str]) -> Path:
     if "--invalid" in argv:
         sheet.append(["Membre", "fanny", "", "", "fanny@example.test", "", "",
                       "2025-06-16T10:00:00", "Oui"])
-    book.save(target)
+    if as_csv:
+        with target.open("w", encoding="utf-8-sig", newline="") as output:
+            writer = csv.writer(output, delimiter=";", lineterminator="\r\n")
+            writer.writerows(sheet.iter_rows(values_only=True))
+    else:
+        book.save(target)
     return target
 
 
