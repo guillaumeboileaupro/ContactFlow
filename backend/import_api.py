@@ -7,11 +7,11 @@ from urllib.parse import urlsplit
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 
+from backend.csv_import import CSV_CONTENT_TYPE, parse_csv_report
 from backend.imports import (
     MAX_FILE,
     ImportErrorDetail,
     migrate,
-    parse_workbook,
     parse_workbook_report,
     save_import,
 )
@@ -24,7 +24,7 @@ def import_router(storage: SecureStorage) -> APIRouter:
     router = APIRouter()
     previews: dict[str, str] = {}
 
-    async def read_request(request: Request) -> bytes:
+    async def read_request(request: Request) -> tuple[bytes, str]:
         origin = request.headers.get("origin", "")
         parsed = urlsplit(origin)
         if (
@@ -35,20 +35,26 @@ def import_router(storage: SecureStorage) -> APIRouter:
             or parsed.fragment
         ):
             raise ImportErrorDetail("Origine non autorisée.")
-        if request.headers.get("content-type") != CONTENT_TYPE:
+        kind = request.headers.get("content-type")
+        if kind not in {CONTENT_TYPE, CSV_CONTENT_TYPE}:
             raise ImportErrorDetail("Type de fichier incorrect.")
         chunks = bytearray()
         async for chunk in request.stream():
             chunks.extend(chunk)
             if len(chunks) > MAX_FILE:
                 raise ImportErrorDetail("Fichier trop volumineux.")
-        return bytes(chunks)
+        return bytes(chunks), kind
+
+    def parse(data: bytes, kind: str):
+        if kind == CSV_CONTENT_TYPE:
+            return parse_csv_report(data)
+        return parse_workbook_report(data)
 
     @router.post("/api/import/preview")
     async def preview(request: Request) -> JSONResponse:
         try:
-            data = await read_request(request)
-            rows, errors, warnings = parse_workbook_report(data)
+            data, kind = await read_request(request)
+            rows, errors, warnings = parse(data, kind)
             with storage.open() as connection:
                 migrate(connection)
         except StorageUnavailable:
@@ -61,7 +67,7 @@ def import_router(storage: SecureStorage) -> APIRouter:
         if not errors and rows:
             token = secrets.token_urlsafe(32)
             previews.clear()
-            previews[token] = hashlib.sha256(data).hexdigest()
+            previews[token] = hashlib.sha256(kind.encode() + b"\0" + data).hexdigest()
         return JSONResponse(
             {"rows": rows, "errors": errors, "warnings": warnings, "token": token}
         )
@@ -69,14 +75,14 @@ def import_router(storage: SecureStorage) -> APIRouter:
     @router.post("/api/import/confirm")
     async def confirm(request: Request) -> JSONResponse:
         try:
-            data = await read_request(request)
+            data, kind = await read_request(request)
             token = request.headers.get("x-contactflow-preview", "")
             digest = previews.pop(token, None)
             if not digest or not secrets.compare_digest(
-                digest, hashlib.sha256(data).hexdigest()
+                digest, hashlib.sha256(kind.encode() + b"\0" + data).hexdigest()
             ):
                 raise ImportErrorDetail("Prévisualisation invalide ou expirée.")
-            rows, errors = parse_workbook(data)
+            rows, errors, _ = parse(data, kind)
             if errors or not rows:
                 raise ImportErrorDetail("Le fichier contient des erreurs.")
             with storage.open(write=True) as connection:

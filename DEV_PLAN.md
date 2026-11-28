@@ -22,7 +22,7 @@ Preserve V1 functionality and finish T06 before starting V2. Scope: neutral admi
 
 | Task | Deliverable | Agent estimate | Dependency |
 |---|---|---|---|
-| T07 | CSV parser, schema validation and transactional local synchronization | 15-25 min | T06 |
+| T07 | CSV parser, schema validation and transactional local synchronization (Claude Code, reassigned by the user; built on a documented working hypothesis pending T08) | 15-25 min | T06 |
 | T08 | Document authorized export workflow and assess supported read-only retrieval options; use synthetic files for development | TBD | User walkthrough |
 | T09 | Local scheduled validation/import of approved files; retry, idempotency, aggregate logs | 15-25 min | T07, T08 |
 | T10 | Local MCP feasibility: aggregate import status and health only, authentication and least privilege; no contact disclosure or send tools | 20-40 min | T09 |

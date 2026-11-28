@@ -67,6 +67,7 @@ N’exécutez `down --volumes` qu’après avoir vérifié qu’une sauvegarde r
 | `/health` répond `503` | Clé absente, invalide ou avec des permissions trop larges, ou base altérée | Ne supprimez rien. Consultez `docker compose logs app` : les journaux ne contiennent aucune donnée de contact. Restaurez une sauvegarde dans une installation neuve si la clé est perdue. |
 | Port déjà utilisé | Un autre service écoute sur 8080 | Définissez `CONTACTFLOW_PORT` avec un port libre. |
 | « Origine non autorisée. » | La page est ouverte par un nom d’hôte autre que `127.0.0.1` ou `localhost` | Utilisez l’adresse affichée au démarrage. |
+| « Encodage non pris en charge : UTF-8 requis. » | Le CSV est enregistré dans un autre encodage, Windows-1252 par exemple | Réenregistrez le fichier en « CSV UTF-8 » depuis le tableur. |
 | La copie dans le presse-papiers échoue | Le navigateur refuse l’accès au presse-papiers | Autorisez le presse-papiers pour `127.0.0.1`, puis recommencez la copie. |
 | « Cette sauvegarde provient d’une autre installation… » | L’installation actuelle contient déjà des suppressions | Restaurez dans une installation neuve, après une sauvegarde de l’installation actuelle. |
 

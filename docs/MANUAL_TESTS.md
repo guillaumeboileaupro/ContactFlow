@@ -13,6 +13,7 @@ L’automatisation de navigateur est interdite dans ce projet (`AGENTS.md`). Cet
   docker compose port app 8080          # adresse à ouvrir dans le navigateur
   PYTHONPATH=. uv run python tests/make_synthetic_workbook.py
   PYTHONPATH=. uv run python tests/make_synthetic_workbook.py .test-tmp/invalid.xlsx --invalid
+  PYTHONPATH=. uv run python tests/make_synthetic_workbook.py --csv
   ```
 
 - Le classeur `.test-tmp/synthetic-contacts.xlsx` contient 5 contacts :
@@ -36,6 +37,7 @@ L’automatisation de navigateur est interdite dans ce projet (`AGENTS.md`). Cet
 | M01 | Ouvrir l’adresse affichée par `docker compose port`. | La page s’affiche, la console ne montre aucune erreur CSP et l’onglet Réseau ne montre aucune requête hors `127.0.0.1`. | ☐ |
 | M02 | Importer `invalid.xlsx`, puis cliquer sur Prévisualiser. | L’erreur « Ligne 7 : date ISO avec fuseau requise. » s’affiche et aucun bouton de confirmation n’apparaît. | ☐ |
 | M03 | Importer `synthetic-contacts.xlsx`, prévisualiser, puis confirmer. | « Import confirmé. » s’affiche. Les indicateurs montrent 5 contacts, dont 3 autorisés. chloe et david sont « Non autorisé ». | ☐ |
+| M03b | Sur une pile neuve, importer `.test-tmp/synthetic-contacts.csv`, puis prévisualiser et confirmer. | Même résultat que M03 : 5 contacts, dont 3 autorisés. | ☐ |
 | M04 | Rechercher « emma ». Filtrer par statut, par abonnement, puis par dates, y compris avec une date de début postérieure à la date de fin. | La liste se met à jour. Une date de début postérieure à la date de fin affiche une alerte. | ☐ |
 | M05 | Sélectionner alice, cocher la clause téléphone et prévisualiser. Copier les Cci, l’objet et le message, puis coller dans un éditeur. | Le contenu collé est identique à l’aperçu et ne contient qu’une adresse en Cci. | ☐ |
 | M06 | Sélectionner bruno avec la clause téléphone. | La préparation est refusée, car bruno a un téléphone. | ☐ |
