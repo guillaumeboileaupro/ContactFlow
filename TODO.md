@@ -83,7 +83,7 @@ Résultats locaux : 42 tests Python, Ruff, Bandit, build Angular, étape Docker 
 | T09 | Codex | Blocked T07/T08 |
 | T10 | Codex | Blocked T09 |
 | T11 | Codex | Feasibility pending |
-| T12 | Claude Code | En revue |
+| T12 | Claude Code | En revue · [#16](https://github.com/guillaumeboileaupro/ContactFlow/pull/16) |
 | T13 | Codex | Blocked T09 |
 | T14 | Codex | Blocked T07-T13 |
 
