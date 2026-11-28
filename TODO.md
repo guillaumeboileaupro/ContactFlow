@@ -60,3 +60,7 @@ Résultats locaux : 38 tests Python synthétiques, Ruff, Bandit, build Angular, 
 | T12 | Codex | Blocked T07 |
 | T13 | Codex | Blocked T09 |
 | T14 | Codex | Blocked T07-T13 |
+
+## Correctif · colonnes supplémentaires ignorées
+
+Constat (28 novembre 2026) : un export de référence avec une 10e colonne personnelle, en cours de remplissage, était refusé par le message « Nombre de colonnes invalide. ». La structure a été vérifiée par l’utilisateur avec un script qui n’affiche aucune valeur. Décision humaine : ignorer ces colonnes avec un avertissement. Jusqu’à 16 colonnes supplémentaires après les neuf attendues sont acceptées, sans jamais lire leurs cellules ; chacune produit un avertissement non bloquant dans la prévisualisation ; un en-tête attendu répété reste refusé. SPEC et README sont mis à jour. Tests : 45 tests Python dont 7 nouveaux, synthétiques ; une mutation volontaire (avertissements supprimés) les fait échouer. La traduction anglaise des deux nouveaux messages sera ajoutée lors de l’intégration avec la PR #9 (T06). Revue indépendante et approbation humaine attendues.
