@@ -27,6 +27,7 @@
 !tests/test_contacts.py
 !tests/test_csv_import.py
 !tests/test_frontend_static.py
+!tests/test_history_guarantees.py
 !tests/test_maintenance.py
 !tests/test_manual_mail.py
 !tests/test_import_extra_columns.py
