@@ -60,7 +60,7 @@ La PR #9 a été fusionnée le 28 novembre 2026 (`a0d4a3e`) sans revue indépend
 
 Les tâches T01 à T06 sont fusionnées. Restent ouverts :
 - la [checklist de recette manuelle](docs/MANUAL_TESTS.md), non exécutée : aucun parcours n’a été vérifié dans un navigateur réel ;
-- une revue indépendante a posteriori des PR #8, #9, #11, #13 et #15, fusionnées sans revue ;
+- une revue indépendante a posteriori des PR #8, #9, #11, #13, #15 et #16, fusionnées sans revue ;
 - l’import du fichier de référence comportant une colonne supplémentaire, à vérifier par l’utilisateur ;
 - la vérification dans un navigateur des lignes M07 et M07b de la checklist, ajoutées avec le correctif P3.
 
@@ -83,7 +83,7 @@ Résultats locaux : 42 tests Python, Ruff, Bandit, build Angular, étape Docker 
 | T09 | Codex | Blocked T07/T08 |
 | T10 | Codex | Blocked T09 |
 | T11 | Codex | Feasibility pending |
-| T12 | Claude Code | En revue · [#16](https://github.com/guillaumeboileaupro/ContactFlow/pull/16) |
+| T12 | Claude Code | Fusionnée sans revue indépendante (autorisation humaine explicite) · [#16](https://github.com/guillaumeboileaupro/ContactFlow/pull/16) |
 | T13 | Codex | Blocked T09 |
 | T14 | Codex | Blocked T07-T13 |
 
@@ -125,3 +125,16 @@ Aucune anomalie trouvée : les garanties existantes tiennent pour le CSV. Deux m
 Écart ouvert, décision humaine requise : R06 prévoit qu’une désinscription persiste « jusqu’à vérification explicite », mais aucune action ne permet de la lever après vérification. Aujourd’hui, une désinscription est définitive, sauf suppression puis réimport, qui la conserve aussi. Il faut décider si une levée manuelle, confirmée et tracée, doit être ajoutée.
 
 Résultats locaux : 84 tests Python, Ruff et Bandit réussis. Temps mesuré : 57 s, de la création de la branche à la documentation, hors CI.
+
+## T12 · Fusion
+
+PR #16 fusionnée le 28 novembre 2026 (`97b856a`) sans revue indépendante, sur autorisation humaine explicite ; CI verte sur `ae33267`, avec 84 tests.
+
+## État de la V2 au 28 novembre 2026
+
+- Terminées : T07 (import CSV, sur hypothèse de format) et T12 (tests de garanties).
+- En attente d’une action humaine :
+  - T08 : confirmer le format CSV sur un export réel, avec `.test-tmp/csv_structure.py` ;
+  - T11 : vérifier les capacités officielles de Proton Free ;
+  - décider d’une levée manuelle des désinscriptions (écart R06).
+- Bloquées : T09 par T08 ; T10 et T13 par T09 ; T14 par T07 à T13.
