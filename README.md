@@ -4,6 +4,10 @@
 
 Application locale mono-utilisateur de gestion des contacts et de préparation de communications administratives. Le socle T01 réunit Angular, FastAPI et SQLite. Le projet prévoit un envoi manuel dans Proton webmail.
 
+Documentation : [installation et exploitation](docs/INSTALL.md) · [checklist de recette manuelle](docs/MANUAL_TESTS.md).
+
+*English:* ContactFlow is a local, single-user contact administration tool. Run `docker compose up --build --wait` and open <http://127.0.0.1:8080/>; the interface can be switched to English and to a dark theme from the header. Operating documentation is in French.
+
 ## Démarrage
 
 Prérequis locaux. Docker Engine 28 ou ultérieur et Docker Compose v2 avec prise en charge de `up --wait`.
@@ -62,3 +66,7 @@ La restauration exige une confirmation explicite, vérifie l’intégrité, la v
 La suppression des contacts sélectionnés exige une confirmation et efface leurs coordonnées, leur historique et leur accueil. SQLite écrase les pages libérées (`secure_delete`) et la base est compactée ; l’ancien fichier chiffré est remplacé atomiquement. Pour chaque contact supprimé, une empreinte HMAC-SHA256 salée de l’adresse normalisée est conservée avec l’indicateur de désinscription et la date d’accueil : un réimport conserve ainsi la désinscription et évite un second accueil, et la restauration d’une sauvegarde plus ancienne supprime à nouveau le contact. Cette empreinte est pseudonyme, pas anonyme ; elle est effacée lorsque le contact est réimporté. Les sauvegardes déjà téléchargées contiennent toujours les contacts supprimés depuis : supprimez ou remplacez-les selon votre politique de conservation.
 
 Aucune durée de conservation automatique n’est appliquée : elle relève d’une décision humaine fondée sur la base légale retenue. L’application envoie des en-têtes de sécurité (CSP restrictive, `frame-ancestors 'none'`, `nosniff`, `no-referrer`).
+
+## Langue, thème et accessibilité
+
+L’interface est disponible en français et en anglais, avec les thèmes clair, sombre ou système. Les choix sont conservés dans le navigateur (`localStorage`), sans aucun envoi au serveur. Les messages d’erreur de l’API, rédigés en français, sont traduits côté interface ; `tests/test_frontend_static.py` échoue si un message du serveur n’a pas de traduction. Le message de bienvenue reste rédigé en français. La page propose un lien d’évitement et une légende de tableau, annonce les états et respecte le mode de couleurs forcées. Les contrastes des deux thèmes sont vérifiés automatiquement (WCAG AA : 4,5:1 pour le texte, 3:1 pour les bordures de champ et le focus). L’automatisation de navigateur est interdite : les parcours réels sont couverts par la [checklist manuelle](docs/MANUAL_TESTS.md).
