@@ -62,7 +62,7 @@ Les tâches T01 à T06 sont fusionnées. Restent ouverts :
 - la [checklist de recette manuelle](docs/MANUAL_TESTS.md), non exécutée : aucun parcours n’a été vérifié dans un navigateur réel ;
 - une revue indépendante a posteriori des PR #8, #9 et #11, fusionnées sans revue ;
 - l’import du fichier de référence comportant une colonne supplémentaire, à vérifier par l’utilisateur ;
-- les trois points mineurs (P3) de la revue de T04 : corrigés dans une PR dédiée, en revue (voir ci-dessous).
+- les trois points mineurs (P3) de la revue de T04 : corrigés dans la PR #13, en revue (voir ci-dessous).
 
 ## T06 · Vérifications locales
 
