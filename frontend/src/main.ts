@@ -102,7 +102,7 @@ function isContact(value: unknown): value is Contact {
       <section class="import-panel" aria-labelledby="mail-title">
         <p class="eyebrow">{{ t('mailEyebrow') }}</p><h2 id="mail-title">{{ t('mailTitle') }}</h2>
         <p>{{ t('mailIntro') }}</p>
-        <div class="import-controls"><label>{{ t('mailLimit') }}<input type="number" min="1" max="500" [value]="mailLimit()" [disabled]="mailBusy()" (input)="setMailLimit($event)"></label><label class="checkbox-label"><input type="checkbox" [checked]="phoneClause()" [disabled]="mailBusy()" (change)="setPhoneClause($event)"> {{ t('phoneClause') }}</label><button type="button" class="secondary" [disabled]="!mailIds.length || mailBusy() || importBusy()" (click)="prepareMail()">{{ t('preview') }}</button></div>
+        <div class="import-controls"><label>{{ t('mailLimit') }}<input type="number" min="1" max="50" [value]="mailLimit()" [disabled]="mailBusy()" (input)="setMailLimit($event)"></label><label class="checkbox-label"><input type="checkbox" [checked]="phoneClause()" [disabled]="mailBusy()" (change)="setPhoneClause($event)"> {{ t('phoneClause') }}</label><button type="button" class="secondary" [disabled]="!mailIds.length || mailBusy() || importBusy()" (click)="prepareMail()">{{ t('preview') }}</button></div>
         <p>{{ t('limitNote') }}</p>
         @if (welcomedSelected) { <p role="status">{{ t('welcomedExcluded', {n: welcomedSelected}) }}</p> }
         @if (mailError(); as notice) { <p role="alert" class="error">{{ show(notice) }}</p> }
@@ -300,7 +300,7 @@ class ContactFlowApp {
     const key: MessageKey = item.status === 'valid' ? 'inboxValid' : item.status === 'invalid' ? 'inboxInvalid' : item.status === 'unreadable' ? 'inboxUnreadable' : 'inboxTooLarge';
     return this.t(key, {rows: item.rows, errors: item.errors});
   }
-  setMailLimit(event: Event): void { this.mailLimit.set(Number(this.value(event))); this.prepared.set(null); }
+  setMailLimit(event: Event): void { const value = Math.trunc(Number(this.value(event))); this.mailLimit.set(Math.min(50, Math.max(1, Number.isFinite(value) ? value : 50))); this.prepared.set(null); }
   setPhoneClause(event: Event): void { this.phoneClause.set(event.target instanceof HTMLInputElement && event.target.checked); this.prepared.set(null); }
   async prepareMail(copy?: 'bcc' | 'subject' | 'body'): Promise<void> {
     const ids = this.mailIds; const limit = this.mailLimit(); const includePhone = this.phoneClause();

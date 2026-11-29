@@ -232,6 +232,6 @@ Décision humaine (29 novembre 2026) : T11 est attribuée à Claude Code. Vérif
 - Conclusion : le flux manuel est conservé, comme l’exigent `AGENTS.md`, R08 et R17.
 - Modification : la note sur la limite de destinataires rappelle ces plafonds, en français et en anglais. La limite par défaut, 50, correspond déjà au plafond horaire.
 
-Décision humaine possible : abaisser de 500 à 50 le plafond accepté par le serveur.
+Décision humaine (29 novembre 2026) : le plafond du serveur passe de 500 à 50 destinataires (`MAX_RECIPIENTS`) et le champ de l’interface est borné de 1 à 50. Test de régression `test_recipient_cap_matches_proton_free_hourly_limit` : 50 destinataires acceptés, 51 refusés.
 
 Non vérifié : comportement réel d’un compte Proton (aucun accès à un compte, à juste titre). Résultats locaux : 116 tests Python (dont le test de couverture des traductions) et build Angular réussis. PR #28 fusionnée le 29 novembre 2026 (`1b47c8a`) sans revue indépendante, sur autorisation humaine explicite ; CI verte sur `57f77ec`.
