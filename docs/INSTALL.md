@@ -45,6 +45,10 @@ docker compose up --build --wait
 
 Les volumes sont conservés lors d’une mise à jour. Le schéma de la base est migré automatiquement au premier accès (version 3 actuellement). Une base créée par une version plus récente que l’application est refusée et reste intacte.
 
+## Boîte de dépôt
+
+Déposez les exports dans `inbox/`, ou dans le dossier indiqué par `CONTACTFLOW_INBOX_DIR`. Le conteneur, qui tourne avec l’utilisateur 10001, doit pouvoir lire les fichiers : des droits `0644` sur les fichiers et `0755` sur le dossier suffisent. Un fichier en `0600` appartenant à un autre utilisateur sera signalé comme illisible. L’intervalle d’analyse se règle avec `CONTACTFLOW_INBOX_INTERVAL`, en secondes. Supprimez les fichiers de la boîte de dépôt une fois importés et sauvegardés, selon votre politique de conservation.
+
 ## Sauvegarde et restauration
 
 - **Sauvegarde :** panneau « Données locales ». La phrase secrète doit faire au moins 12 caractères ; une phrase de plusieurs mots est recommandée. Sans elle, la sauvegarde est irrécupérable.

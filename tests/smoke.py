@@ -53,6 +53,9 @@ def main() -> None:
     with urlopen(f"{base_url}/{script_name}", timeout=5) as response:
         if b"ContactFlow" not in response.read():
             raise RuntimeError("Angular application bundle missing")
+    with urlopen(f"{base_url}/api/inbox", timeout=5) as response:  # noqa: S310
+        if "files" not in json.load(response):
+            raise RuntimeError("Inbox listing missing")
     backup = post(base_url, "/api/backup", {"passphrase": SMOKE_PASSPHRASE})
     restored = json.loads(
         post(

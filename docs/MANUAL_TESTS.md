@@ -50,6 +50,7 @@ L’automatisation de navigateur est interdite dans ce projet (`AGENTS.md`). Cet
 | M12 | Restaurer la même sauvegarde avec la bonne phrase secrète, après avoir coché la confirmation. | « Sauvegarde restaurée. » s’affiche. emma reste supprimée et alice reste « Envoi enregistré ». | ☐ |
 | M13 | Réimporter `synthetic-contacts.xlsx`. | emma revient. alice reste « Envoi enregistré ». chloe reste « Non autorisé ». | ☐ |
 | M13b | Pour chloe (« Non »), cliquer sur « Lever… », choisir un motif, cocher la confirmation, valider, puis réimporter un fichier où chloe a « Oui ». Recommencer au clavier seul ; Échap ferme le panneau. | Le focus va au titre du panneau. Après validation, chloe est « Non autorisé » avec « Désinscription levée le … UTC ». Après le réimport, chloe est « Autorisé ». | ☐ |
+| M13c | Copier `.test-tmp/synthetic-contacts.csv` dans `inbox/`, puis cliquer sur « Analyser maintenant ». Prévisualiser le fichier, le modifier, puis confirmer ; le prévisualiser de nouveau, confirmer, puis réanalyser. | Le fichier est « valide · 5 ligne(s) ». La confirmation après modification est refusée. Après la deuxième confirmation, il est « déjà importé », et un nouvel import indique 0 nouveau et 5 inchangés. | ☐ |
 | M14 | Lancer `docker compose restart`, puis recharger la page. | Les contacts, les accueils enregistrés et les préférences de langue et de thème sont conservés. | ☐ |
 
 ## Langue et thème

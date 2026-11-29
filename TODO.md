@@ -80,7 +80,7 @@ Résultats locaux : 42 tests Python, Ruff, Bandit, build Angular, étape Docker 
 |---|---|---|
 | T07 | Claude Code | Fusionnée sans revue indépendante (autorisation humaine explicite) · [#15](https://github.com/guillaumeboileaupro/ContactFlow/pull/15) |
 | T08 | Codex | Awaiting export walkthrough |
-| T09 | Codex | Blocked T07/T08 |
+| T09 | Claude Code | En revue |
 | T10 | Codex | Blocked T09 |
 | T11 | Codex | Feasibility pending |
 | T12 | Claude Code | Fusionnée sans revue indépendante (autorisation humaine explicite) · [#16](https://github.com/guillaumeboileaupro/ContactFlow/pull/16) |
@@ -137,10 +137,21 @@ PR #16 fusionnée le 28 novembre 2026 (`97b856a`) sans revue indépendante, sur 
   - T08 : confirmer le format CSV sur un export réel, avec `.test-tmp/csv_structure.py` ;
   - T11 : vérifier les capacités officielles de Proton Free ;
   - ~~décider d’une levée manuelle des désinscriptions (écart R06)~~ : ajoutée (PR #18).
-- Bloquées : T09 par T08 ; T10 et T13 par T09 ; T14 par T07 à T13.
+- T09 : construite sur une hypothèse (boîte de dépôt, confirmation humaine obligatoire), à confirmer avec T08.
+- Bloquées : T10 et T13 par T09 ; T14 par T07 à T13.
 
 ## R06 · Levée manuelle des désinscriptions
 
 Décision humaine (29 novembre 2026) : ajouter la levée manuelle. `POST /api/contacts/opt-out/lift` agit sur un seul contact désinscrit, avec confirmation explicite et motif choisi dans une liste fermée (pas de texte libre). Chaque levée est tracée dans `opt_out_lifts` (migration v4) et s’affiche dans le répertoire. Fonctionnement prudent : le contact reste non autorisé jusqu’au prochain import « Oui », et un « Non » ultérieur le désinscrit de nouveau. Une restauration antérieure rétablit la désinscription, et une suppression efface les levées. Les sauvegardes v3 sont migrées à la restauration. Interface : badge « Désinscrit », bouton « Lever… », panneau de confirmation avec gestion du focus et fermeture par Échap, textes traduits.
 
 Résultats locaux : 91 tests Python, dont 7 nouveaux. Une mutation volontaire (levée qui rend le contact autorisé immédiatement) en fait échouer 2. Ruff et build Angular réussis. Non vérifié : parcours dans un navigateur (M13b). Temps mesuré : 3 min 31 s jusqu’aux tests, hors documentation et CI. PR #18 fusionnée le 29 novembre 2026 (`ec4d641`) sans revue indépendante, sur autorisation humaine explicite ; CI verte sur `6a31565`, avec 91 tests.
+
+## T09 · Vérifications locales
+
+Décision humaine (29 novembre 2026) : T09 est attribuée à Claude Code et construite sur une hypothèse. Les fichiers sont déposés à la main dans `inbox/`, monté en lecture seule. Une analyse planifiée (au démarrage, puis toutes les 300 s) valide sans importer, et l’import exige une prévisualisation puis une confirmation humaine sur un fichier inchangé.
+- Idempotence : empreinte SHA-256 des fichiers importés (`import_files`, migration v5, ni nom ni contenu) et aucune ligne d’historique ajoutée pour un contact inchangé.
+- Reprise : un fichier illisible est réessayé à l’analyse suivante, et un stockage indisponible à la confirmation laisse le jeton valide.
+- Journaux : agrégats seulement, activés en production (`configure_logging`).
+- Liste des fichiers : 50 au plus, liens symboliques et fichiers cachés ignorés.
+
+Résultats locaux : 100 tests Python, dont 9 pour la boîte de dépôt. Les échecs de lecture sont simulés, car les tests Docker tournent en root, ce qui rend `chmod` inopérant. Deux mutations volontaires (contrôle de fichier inchangé retiré, idempotence retirée) font chacune échouer un test. Ruff, Bandit (sans exception), build Angular, étape Docker `test` et smoke Compose réussis. Dans le conteneur : CSV synthétique détecté valide, écriture refusée (« Read-only file system »), journal agrégé visible. Non vérifié : parcours dans un navigateur (M13c) et procédure d’export réelle (T08). Temps mesuré : 8 min 34 s jusqu’aux vérifications Docker, hors documentation et CI.

@@ -13,6 +13,7 @@ from backend.imports import (
     ImportErrorDetail,
     migrate,
     parse_workbook_report,
+    record_import_file,
     save_import,
 )
 from backend.secure_storage import SecureStorage, StorageUnavailable
@@ -88,6 +89,13 @@ def import_router(storage: SecureStorage) -> APIRouter:
             with storage.open(write=True) as connection:
                 migrate(connection)
                 save_import(connection, rows)
+                record_import_file(
+                    connection,
+                    hashlib.sha256(data).hexdigest(),
+                    "csv" if kind == CSV_CONTENT_TYPE else "xlsx",
+                    "upload",
+                    len(rows),
+                )
         except ImportErrorDetail as exc:
             return JSONResponse({"error": str(exc)}, status_code=400)
         except StorageUnavailable:

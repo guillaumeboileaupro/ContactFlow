@@ -34,7 +34,7 @@ HEADERS = (
 MAX_FILE = 5 * 1024 * 1024
 MAX_EXPANDED = 40 * 1024 * 1024
 MAX_ROWS = 10000
-SCHEMA_VERSION = 4
+SCHEMA_VERSION = 5
 MAX_EXTRA_COLUMNS = 16
 MAX_COLUMNS = len(HEADERS) + MAX_EXTRA_COLUMNS
 EMAIL = re.compile(r"^[^\s@]+@[^\s@]+\.[^\s@]+$")
@@ -285,13 +285,54 @@ def migrate(connection: sqlite3.Connection) -> None:
                     CHECK (reason IN ('consent_verified', 'import_error')),
                 lifted_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)""")
             connection.execute("PRAGMA user_version = 4")
+        version = 4
+    if version == 4:
+        with connection:
+            connection.execute("BEGIN IMMEDIATE")
+            connection.execute("""CREATE TABLE import_files (
+                digest TEXT PRIMARY KEY,
+                kind TEXT NOT NULL CHECK (kind IN ('xlsx', 'csv')),
+                source TEXT NOT NULL CHECK (source IN ('upload', 'inbox')),
+                row_count INTEGER NOT NULL,
+                imported_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)""")
+            connection.execute("PRAGMA user_version = 5")
 
 
-def save_import(connection: sqlite3.Connection, rows: list[dict[str, str]]) -> None:
+def record_import_file(
+    connection: sqlite3.Connection, digest: str, kind: str, source: str, rows: int
+) -> None:
+    """Remember an imported file by its SHA-256 (no name, no content)."""
+    with connection:
+        connection.execute(
+            "INSERT INTO import_files (digest, kind, source, row_count) "
+            "VALUES (?, ?, ?, ?) ON CONFLICT(digest) DO UPDATE SET "
+            "imported_at = CURRENT_TIMESTAMP, source = excluded.source",
+            (digest, kind, source, rows),
+        )
+
+
+def imported_at(connection: sqlite3.Connection, digest: str) -> str | None:
+    row = connection.execute(
+        "SELECT imported_at FROM import_files WHERE digest = ?", (digest,)
+    ).fetchone()
+    return None if row is None else row[0]
+
+
+def save_import(
+    connection: sqlite3.Connection, rows: list[dict[str, str]]
+) -> dict[str, int]:
+    """Apply rows atomically; return how many contacts were new, changed, unchanged.
+
+    Idempotent: a row identical to the contact's latest history adds nothing.
+    """
     denied = {row["email_key"] for row in rows if row[HEADERS[8]] != "Oui"}
+    counts = {"new": 0, "changed": 0, "unchanged": 0}
     with connection:
         for row in rows:
             key = row["email_key"]
+            existed = connection.execute(
+                "SELECT 1 FROM contacts WHERE email_key = ?", (key,)
+            ).fetchone()
             consent = row[HEADERS[8]].strip().casefold()
             yes = key not in denied
             opted_out = consent == "non"
@@ -307,9 +348,21 @@ def save_import(connection: sqlite3.Connection, rows: list[dict[str, str]]) -> N
                 "SELECT id FROM contacts WHERE email_key = ?", (key,)
             ).fetchone()[0]
             apply_suppression(connection, contact_id, key)
+            values = tuple(row[header] for header in HEADERS)
+            latest = connection.execute(
+                "SELECT statut, pseudo, nom, prenom, email, telephone, adresse, "
+                "registered_at, consent FROM contact_history "
+                "WHERE contact_id = ? ORDER BY id DESC LIMIT 1",
+                (contact_id,),
+            ).fetchone()
+            if latest == values:
+                counts["unchanged"] += 1
+                continue
+            counts["changed" if existed else "new"] += 1
             connection.execute(
-                "INSERT INTO contact_history (contact_id, statut, pseudo, nom, prenom, "
-                "email, telephone, adresse, registered_at, consent) "
+                "INSERT INTO contact_history (contact_id, statut, pseudo, nom, "
+                "prenom, email, telephone, adresse, registered_at, consent) "
                 "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                (contact_id, *(row[header] for header in HEADERS)),
+                (contact_id, *values),
             )
+    return counts

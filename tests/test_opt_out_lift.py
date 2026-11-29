@@ -125,6 +125,7 @@ def test_version_3_backup_is_migrated_on_restore(app: App) -> None:
     connection = sqlite3.connect(":memory:")
     migrate(connection)
     connection.execute("DROP TABLE opt_out_lifts")
+    connection.execute("DROP TABLE import_files")
     connection.execute("PRAGMA user_version = 3")
     blob = encrypt_backup(connection.serialize(), PASS)
     connection.close()
@@ -139,4 +140,4 @@ def test_version_3_backup_is_migrated_on_restore(app: App) -> None:
     )
     assert response.json() == {"restored": 0}
     with SecureStorage(app.db, app.key).open() as stored:
-        assert stored.execute("PRAGMA user_version").fetchone() == (4,)
+        assert stored.execute("PRAGMA user_version").fetchone() == (5,)

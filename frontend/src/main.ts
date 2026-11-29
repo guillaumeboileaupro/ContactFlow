@@ -27,6 +27,15 @@ function isPreviewRow(value: unknown): value is PreviewRow {
   return typeof item["E-mail"] === "string" && typeof item["Abonnement à l’actualité du groupe"] === "string";
 }
 
+interface InboxFile { name: string; kind: string; size: number; status: 'valid' | 'invalid' | 'unreadable' | 'too_large'; rows: number; errors: number; warnings: number; imported_at: string | null; }
+
+function isInboxFile(value: unknown): value is InboxFile {
+  if (typeof value !== 'object' || value === null) return false;
+  const item: Record<string, unknown> = Object.fromEntries(Object.entries(value));
+  return typeof item['name'] === 'string' && ['valid', 'invalid', 'unreadable', 'too_large'].includes(String(item['status']))
+    && ['rows', 'errors', 'warnings'].every(field => Number.isInteger(item[field])) && (item['imported_at'] === null || typeof item['imported_at'] === 'string');
+}
+
 interface PreparedMessage { bcc: string; subject: string; body: string; token: string; }
 
 function isPrepared(value: unknown): value is PreparedMessage {
@@ -69,6 +78,7 @@ function isContact(value: unknown): value is Contact {
       <section class="import-panel" aria-labelledby="import-title">
         <div><p class="eyebrow">{{ t('importEyebrow') }}</p><h2 id="import-title">{{ t('importTitle') }}</h2><p>{{ t('importIntro') }}</p></div>
         <div class="import-controls"><label>{{ t('chooseXlsx') }}<input type="file" accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" (change)="chooseFile($event)"></label><button type="button" class="secondary" [disabled]="!file() || importBusy()" (click)="preview()">{{ t('preview') }}</button></div>
+        @if (inboxAvailable()) { <div class="inbox"><div class="panel-heading"><h3>{{ t('inboxTitle') }}</h3><button type="button" class="secondary" [disabled]="importBusy()" (click)="loadInbox(true)">{{ t('inboxScan') }}</button></div><p>{{ t('inboxIntro') }}</p>@if (inboxError(); as notice) { <p role="alert" class="error">{{ show(notice) }}</p> }<ul>@for (item of inboxFiles(); track item.name) { <li><strong>{{ item.name }}</strong> · {{ inboxStatus(item) }}@if (item.imported_at) { · {{ t('inboxAlready', {date: item.imported_at}) }} }@if (item.status === 'valid') { <button type="button" class="link" [disabled]="importBusy()" (click)="previewInbox(item.name)" [attr.aria-label]="t('inboxPreviewFor', {name: item.name})">{{ t('preview') }}</button> }</li> } @empty { <li>{{ t('inboxEmpty') }}</li> }</ul></div> }
         @if (importMessage(); as notice) { <p role="status">{{ show(notice) }}</p> }
         @if (importErrors().length) { <div role="alert"><p>{{ t('importFailed') }}</p><ul>@for (notice of importErrors(); track $index) { <li>{{ show(notice) }}</li> }</ul></div> }
         @if (previewToken()) { <div class="preview"><h3>{{ t('previewTitle', {n: previewRows().length}) }}</h3>@if (previewWarnings().length) { <div role="status" class="warning"><p>{{ t('ignoredColumns') }}</p><ul>@for (notice of previewWarnings(); track $index) { <li>{{ show(notice) }}</li> }</ul></div> }<ul>@for (item of previewRows(); track $index) { <li>{{ item["E-mail"] }} · {{ item["Abonnement à l’actualité du groupe"] === 'Oui' ? t('consentYes') : t('consentDenied') }}</li> }</ul><button type="button" class="primary" [disabled]="importBusy() || mailBusy()" (click)="confirmImport()">{{ t('confirmImport') }}</button></div> }
@@ -136,7 +146,7 @@ function isContact(value: unknown): value is Contact {
     main{max-width:1248px;margin:auto;padding:40px 24px 70px}main:focus{outline:none}.overview,.panel-heading{display:flex;align-items:end;justify-content:space-between;gap:20px}.eyebrow{font-size:11px;letter-spacing:.12em;font-weight:700;color:var(--accent);margin:0 0 8px}h1{font-size:32px;letter-spacing:-.03em;margin:0}h2{font-size:20px;margin:0}.overview p:not(.eyebrow){color:var(--muted);margin:8px 0 0}
     .secondary{background:var(--surface);border:1px solid var(--field-border);border-radius:7px;padding:10px 16px;color:var(--link);font-weight:600;cursor:pointer;min-height:40px}.primary{background:var(--primary);color:var(--on-primary);border:1px solid var(--primary);border-radius:7px;padding:10px 16px;font-weight:600;cursor:pointer;min-height:40px}button:disabled{opacity:.5;cursor:not-allowed}
     .import-panel{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:22px;margin:24px 0 0}.import-panel p:not(.eyebrow){font-size:13px;color:var(--muted)}.import-controls{display:flex;flex-wrap:wrap;align-items:end;gap:12px}.import-controls label{max-width:360px}.import-panel .import-controls+.import-controls{margin-top:12px}
-    .preview{margin-top:18px}.preview ul{max-height:180px;overflow:auto;font-size:13px}.warning{border-left:4px solid var(--warning-border);background:var(--warning-bg);color:var(--warning-text);padding:8px 12px;border-radius:4px;margin:10px 0}.warning p{margin:0;font-weight:600}.warning ul{margin:6px 0 0}.checkbox-label{display:flex;align-items:center;gap:8px;max-width:360px}.checkbox-label input{flex:none}.mail-preview pre{white-space:pre-wrap;background:var(--surface-2);padding:14px;border-radius:6px;font:inherit}.mail-actions{display:flex;flex-wrap:wrap;gap:8px}.danger{color:var(--error);border-color:var(--danger-border)}.link{background:none;border:0;padding:4px 0;margin-left:8px;color:var(--link);text-decoration:underline;font:inherit;font-size:12px;cursor:pointer;min-height:24px}.lift-panel{border:1px solid var(--field-border);border-radius:8px;padding:16px;margin:0 0 16px;background:var(--surface-2)}.lift-panel h3{margin:0 0 6px;font-size:16px}.lift-panel h3:focus{outline:3px solid var(--focus);outline-offset:2px}.lift-panel p{font-size:13px;color:var(--muted)}
+    .preview{margin-top:18px}.preview ul{max-height:180px;overflow:auto;font-size:13px}.warning{border-left:4px solid var(--warning-border);background:var(--warning-bg);color:var(--warning-text);padding:8px 12px;border-radius:4px;margin:10px 0}.warning p{margin:0;font-weight:600}.warning ul{margin:6px 0 0}.checkbox-label{display:flex;align-items:center;gap:8px;max-width:360px}.checkbox-label input{flex:none}.mail-preview pre{white-space:pre-wrap;background:var(--surface-2);padding:14px;border-radius:6px;font:inherit}.mail-actions{display:flex;flex-wrap:wrap;gap:8px}.danger{color:var(--error);border-color:var(--danger-border)}.link{background:none;border:0;padding:4px 0;margin-left:8px;color:var(--link);text-decoration:underline;font:inherit;font-size:12px;cursor:pointer;min-height:24px}.inbox{border-top:1px solid var(--border);margin-top:16px;padding-top:12px}.inbox h3{margin:0;font-size:15px}.inbox ul{font-size:13px;padding-left:18px}.inbox li{margin:4px 0}.lift-panel{border:1px solid var(--field-border);border-radius:8px;padding:16px;margin:0 0 16px;background:var(--surface-2)}.lift-panel h3{margin:0 0 6px;font-size:16px}.lift-panel h3:focus{outline:3px solid var(--focus);outline-offset:2px}.lift-panel p{font-size:13px;color:var(--muted)}
     .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:28px 0}.stats article{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:20px;display:grid;gap:12px}.stats span,.panel-heading span{font-size:13px;color:var(--muted)}.stats strong{font-size:28px;font-weight:650}.stats strong.date{font-size:18px}
     .panel{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:24px}.filters{display:grid;grid-template-columns:2fr 1.3fr 1.1fr 1fr 1fr;gap:12px;margin:24px 0}label{display:grid;gap:7px;font-size:12px;font-weight:650}
     input,select{width:100%;min-height:40px;border:1px solid var(--field-border);border-radius:6px;padding:8px;background:var(--surface);color:var(--text);font:inherit}input[type=checkbox]{width:20px;min-height:20px;accent-color:var(--primary)}input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
@@ -159,10 +169,11 @@ class ContactFlowApp {
   readonly liftTarget = signal<Contact | null>(null); readonly liftReason = signal<LiftReason>('consent_verified'); readonly liftConfirm = signal(false);
   readonly liftError = signal<Notice | null>(null); readonly liftMessage = signal<Notice | null>(null);
   readonly importErrors = signal<Notice[]>([]); readonly previewToken = signal(''); readonly previewRows = signal<PreviewRow[]>([]); readonly previewWarnings = signal<Notice[]>([]);
+  readonly inboxAvailable = signal(false); readonly inboxFiles = signal<InboxFile[]>([]); readonly inboxName = signal(''); readonly inboxError = signal<Notice | null>(null);
   readonly lang = signal<Lang>(this.initialLang()); readonly theme = signal<Theme>(this.initialTheme());
   constructor() {
     effect(() => { document.documentElement.lang = this.lang(); });
-    void this.load();
+    void this.load(); void this.loadInbox();
   }
   private initialLang(): Lang { const value = stored('contactflow-lang'); return isLang(value) ? value : navigator.language.toLowerCase().startsWith('en') ? 'en' : 'fr'; }
   private initialTheme(): Theme { const value = stored('contactflow-theme'); return isTheme(value) ? value : 'system'; }
@@ -183,25 +194,38 @@ class ContactFlowApp {
   }
   chooseFile(event: Event): void {
     this.file.set(event.target instanceof HTMLInputElement ? event.target.files?.item(0) ?? null : null);
-    this.previewToken.set(''); this.previewRows.set([]); this.previewWarnings.set([]); this.importErrors.set([]); this.importMessage.set(null);
+    this.previewToken.set(''); this.inboxName.set(''); this.previewRows.set([]); this.previewWarnings.set([]); this.importErrors.set([]); this.importMessage.set(null);
   }
   async preview(): Promise<void> {
     const file = this.file(); if (!file) return;
     this.importBusy.set(true); this.previewToken.set(''); this.previewWarnings.set([]); this.importErrors.set([]); this.importMessage.set(null);
     try {
-      const response = await fetch('/api/import/preview', {method:'POST', headers:{'Content-Type':importType(file)}, body:file});
-      const value: unknown = await response.json();
-      if (typeof value !== 'object' || value === null) throw new Error('invalid response');
-      if (!response.ok) { this.importErrors.set(['error' in value && typeof value.error === 'string' ? {server: value.error} : {key: 'previewImpossible'}]); return; }
-      if (!('rows' in value) || !Array.isArray(value.rows) || !value.rows.every(isPreviewRow) || !('errors' in value) || !Array.isArray(value.errors) || !value.errors.every((v: unknown) => typeof v === 'string') || !('token' in value)) throw new Error('invalid response');
-      this.previewRows.set(value.rows); this.importErrors.set(value.errors.map((message: string) => ({server: message})));
-      this.previewWarnings.set('warnings' in value && Array.isArray(value.warnings) ? value.warnings.filter((v: unknown): v is string => typeof v === 'string').map(message => ({server: message})) : []); this.previewToken.set(typeof value.token === 'string' ? value.token : '');
-      if (!value.rows.length && !value.errors.length) this.importMessage.set({key: 'noRows'});
+      this.inboxName.set('');
+      await this.applyPreview(await fetch('/api/import/preview', {method:'POST', headers:{'Content-Type':importType(file)}, body:file}));
     } catch { this.importErrors.set([{key: 'previewFileError'}]); }
     finally { this.importBusy.set(false); }
   }
+  async previewInbox(name: string): Promise<void> {
+    this.importBusy.set(true); this.previewToken.set(''); this.previewWarnings.set([]); this.importErrors.set([]); this.importMessage.set(null);
+    try {
+      this.file.set(null); this.inboxName.set(name);
+      await this.applyPreview(await this.postJson('/api/inbox/preview', {name}));
+    } catch { this.importErrors.set([{key: 'previewFileError'}]); }
+    finally { this.importBusy.set(false); }
+  }
+  private async applyPreview(response: Response): Promise<void> {
+    const value: unknown = await response.json();
+    if (typeof value !== 'object' || value === null) throw new Error('invalid response');
+    if (!response.ok) { this.importErrors.set(['error' in value && typeof value.error === 'string' ? {server: value.error} : {key: 'previewImpossible'}]); return; }
+    if (!('rows' in value) || !Array.isArray(value.rows) || !value.rows.every(isPreviewRow) || !('errors' in value) || !Array.isArray(value.errors) || !value.errors.every((v: unknown) => typeof v === 'string') || !('token' in value)) throw new Error('invalid response');
+    this.previewRows.set(value.rows); this.importErrors.set(value.errors.map((message: string) => ({server: message})));
+    this.previewWarnings.set('warnings' in value && Array.isArray(value.warnings) ? value.warnings.filter((v: unknown): v is string => typeof v === 'string').map(message => ({server: message})) : []); this.previewToken.set(typeof value.token === 'string' ? value.token : '');
+    if (!value.rows.length && !value.errors.length) this.importMessage.set({key: 'noRows'});
+  }
   async confirmImport(): Promise<void> {
-    const file = this.file(); const token = this.previewToken(); if (!file || !token) return;
+    const inboxName = this.inboxName(); const token = this.previewToken();
+    if (inboxName && token) { await this.confirmInbox(inboxName, token); return; }
+    const file = this.file(); if (!file || !token) return;
     this.importBusy.set(true); this.previewToken.set('');
     try {
       const response = await fetch('/api/import/confirm', {method:'POST', headers:{'Content-Type':importType(file),'X-ContactFlow-Preview':token}, body:file});
@@ -209,6 +233,33 @@ class ContactFlowApp {
       this.previewRows.set([]); this.previewWarnings.set([]); this.importMessage.set({key: 'importConfirmed'}); await this.load();
     } catch { this.importErrors.set([{key: 'importRetry'}]); }
     finally { this.importBusy.set(false); }
+  }
+  private async confirmInbox(name: string, token: string): Promise<void> {
+    this.importBusy.set(true); this.previewToken.set('');
+    try {
+      const response = await this.postJson('/api/inbox/confirm', {name, token, confirm: true});
+      const value: unknown = await response.json();
+      if (!response.ok) { this.importErrors.set([typeof value === 'object' && value !== null && 'error' in value && typeof value.error === 'string' ? {server: value.error} : {key: 'importRetry'}]); return; }
+      const count = (field: string): number => typeof value === 'object' && value !== null && field in value ? Number(Object.fromEntries(Object.entries(value))[field]) : 0;
+      this.previewRows.set([]); this.previewWarnings.set([]); this.inboxName.set('');
+      this.importMessage.set({key: 'inboxImported', params: {n: count('imported'), created: count('new'), changed: count('changed'), same: count('unchanged')}});
+      await this.load(); await this.loadInbox();
+    } catch { this.importErrors.set([{key: 'importRetry'}]); }
+    finally { this.importBusy.set(false); }
+  }
+  async loadInbox(scan = false): Promise<void> {
+    try {
+      const response = scan ? await this.postJson('/api/inbox/scan', {}) : await fetch('/api/inbox', {cache: 'no-store'});
+      if (response.status === 404) { this.inboxAvailable.set(false); return; }
+      const value: unknown = await response.json();
+      if (!response.ok || typeof value !== 'object' || value === null || !('files' in value) || !Array.isArray(value.files) || !value.files.every(isInboxFile)) throw new Error('invalid response');
+      this.inboxAvailable.set(true); this.inboxFiles.set(value.files);
+      this.inboxError.set('error' in value && typeof value.error === 'string' && value.error ? {server: value.error} : null);
+    } catch { this.inboxError.set({key: 'inboxLoadError'}); }
+  }
+  inboxStatus(item: InboxFile): string {
+    const key: MessageKey = item.status === 'valid' ? 'inboxValid' : item.status === 'invalid' ? 'inboxInvalid' : item.status === 'unreadable' ? 'inboxUnreadable' : 'inboxTooLarge';
+    return this.t(key, {rows: item.rows, errors: item.errors});
   }
   setMailLimit(event: Event): void { this.mailLimit.set(Number(this.value(event))); this.prepared.set(null); }
   setPhoneClause(event: Event): void { this.phoneClause.set(event.target instanceof HTMLInputElement && event.target.checked); this.prepared.set(null); }
