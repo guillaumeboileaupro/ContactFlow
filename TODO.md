@@ -60,7 +60,7 @@ La PR #9 a été fusionnée le 28 novembre 2026 (`a0d4a3e`) sans revue indépend
 
 Les tâches T01 à T06 sont fusionnées. Restent ouverts :
 - la [checklist de recette manuelle](docs/MANUAL_TESTS.md), non exécutée : aucun parcours n’a été vérifié dans un navigateur réel ;
-- une revue indépendante a posteriori des PR #8, #9, #11, #13, #15, #16 et #18, fusionnées sans revue ;
+- une revue indépendante a posteriori des PR #8, #9, #11, #13, #15, #16, #18 et #20, fusionnées sans revue ;
 - l’import du fichier de référence comportant une colonne supplémentaire, à vérifier par l’utilisateur ;
 - la vérification dans un navigateur des lignes M07 et M07b de la checklist, ajoutées avec le correctif P3.
 
@@ -80,11 +80,11 @@ Résultats locaux : 42 tests Python, Ruff, Bandit, build Angular, étape Docker 
 |---|---|---|
 | T07 | Claude Code | Fusionnée sans revue indépendante (autorisation humaine explicite) · [#15](https://github.com/guillaumeboileaupro/ContactFlow/pull/15) |
 | T08 | Codex | Awaiting export walkthrough |
-| T09 | Claude Code | En revue |
-| T10 | Codex | Blocked T09 |
+| T09 | Claude Code | Fusionnée sans revue indépendante (autorisation humaine explicite) · [#20](https://github.com/guillaumeboileaupro/ContactFlow/pull/20) |
+| T10 | Codex | Unblocked (T09 merged), not started |
 | T11 | Codex | Feasibility pending |
 | T12 | Claude Code | Fusionnée sans revue indépendante (autorisation humaine explicite) · [#16](https://github.com/guillaumeboileaupro/ContactFlow/pull/16) |
-| T13 | Codex | Blocked T09 |
+| T13 | Codex | Unblocked (T09 merged), not started |
 | T14 | Codex | Blocked T07-T13 |
 
 ## Correctif · colonnes supplémentaires ignorées
@@ -138,7 +138,8 @@ PR #16 fusionnée le 28 novembre 2026 (`97b856a`) sans revue indépendante, sur 
   - T11 : vérifier les capacités officielles de Proton Free ;
   - ~~décider d’une levée manuelle des désinscriptions (écart R06)~~ : ajoutée (PR #18).
 - T09 : construite sur une hypothèse (boîte de dépôt, confirmation humaine obligatoire), à confirmer avec T08.
-- Bloquées : T10 et T13 par T09 ; T14 par T07 à T13.
+- Débloquées par la fusion de T09 : T10 (faisabilité MCP locale) et T13 (tableau de bord des imports).
+- Bloquée : T14 par T07 à T13.
 
 ## R06 · Levée manuelle des désinscriptions
 
@@ -154,4 +155,4 @@ Décision humaine (29 novembre 2026) : T09 est attribuée à Claude Code et cons
 - Journaux : agrégats seulement, activés en production (`configure_logging`).
 - Liste des fichiers : 50 au plus, liens symboliques et fichiers cachés ignorés.
 
-Résultats locaux : 100 tests Python, dont 9 pour la boîte de dépôt. Les échecs de lecture sont simulés, car les tests Docker tournent en root, ce qui rend `chmod` inopérant. Deux mutations volontaires (contrôle de fichier inchangé retiré, idempotence retirée) font chacune échouer un test. Ruff, Bandit (sans exception), build Angular, étape Docker `test` et smoke Compose réussis. Dans le conteneur : CSV synthétique détecté valide, écriture refusée (« Read-only file system »), journal agrégé visible. Non vérifié : parcours dans un navigateur (M13c) et procédure d’export réelle (T08). Temps mesuré : 8 min 34 s jusqu’aux vérifications Docker, hors documentation et CI.
+Résultats locaux : 100 tests Python, dont 9 pour la boîte de dépôt. Les échecs de lecture sont simulés, car les tests Docker tournent en root, ce qui rend `chmod` inopérant. Deux mutations volontaires (contrôle de fichier inchangé retiré, idempotence retirée) font chacune échouer un test. Ruff, Bandit (sans exception), build Angular, étape Docker `test` et smoke Compose réussis. Dans le conteneur : CSV synthétique détecté valide, écriture refusée (« Read-only file system »), journal agrégé visible. Non vérifié : parcours dans un navigateur (M13c) et procédure d’export réelle (T08). Temps mesuré : 8 min 34 s jusqu’aux vérifications Docker, hors documentation et CI. PR #20 fusionnée le 29 novembre 2026 (`c2c9fa2`) sans revue indépendante, sur autorisation humaine explicite ; CI verte sur `dafb000`, avec 100 tests.
