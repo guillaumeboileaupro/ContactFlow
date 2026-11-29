@@ -60,7 +60,7 @@ La PR #9 a été fusionnée le 28 novembre 2026 (`a0d4a3e`) sans revue indépend
 
 Les tâches T01 à T06 sont fusionnées. Restent ouverts :
 - la [checklist de recette manuelle](docs/MANUAL_TESTS.md), non exécutée : aucun parcours n’a été vérifié dans un navigateur réel ;
-- une revue indépendante a posteriori des PR #8, #9, #11, #13, #15, #16, #18, #20, #22 et #24, fusionnées sans revue ;
+- une revue indépendante a posteriori des PR #8, #9, #11, #13, #15, #16, #18, #20, #22, #24 et #26, fusionnées sans revue ;
 - l’import du fichier de référence comportant une colonne supplémentaire, à vérifier par l’utilisateur ;
 - la vérification dans un navigateur des lignes M07 et M07b de la checklist, ajoutées avec le correctif P3.
 
@@ -85,7 +85,7 @@ Résultats locaux : 42 tests Python, Ruff, Bandit, build Angular, étape Docker 
 | T11 | Codex | Feasibility pending |
 | T12 | Claude Code | Fusionnée sans revue indépendante (autorisation humaine explicite) · [#16](https://github.com/guillaumeboileaupro/ContactFlow/pull/16) |
 | T13 | Claude Code | Fusionnée sans revue indépendante (autorisation humaine explicite) · [#22](https://github.com/guillaumeboileaupro/ContactFlow/pull/22) |
-| T14 | Claude Code | Passe intermédiaire en revue ; passe finale après T08 et T11 |
+| T14 | Claude Code | Passe intermédiaire fusionnée sans revue indépendante (autorisation humaine explicite) · [#26](https://github.com/guillaumeboileaupro/ContactFlow/pull/26) ; passe finale après T08 et T11 |
 
 ## Correctif · colonnes supplémentaires ignorées
 
@@ -217,4 +217,9 @@ Non contrôlé : parcours dans un navigateur (checklist), client MCP réel, expo
 
 Recommandation : un fichier d’export réel se trouve actuellement dans `data/`, dans le dépôt. Il est ignoré par Git, mais présent dans le répertoire de travail. Le déplacer hors du dépôt, par exemple dans `~/ContactFlow-inbox`.
 
-Résultats locaux : 116 tests Python, Ruff, Bandit, build Angular, étape Docker `test`, smoke Compose (boîte de recette dans `.test-tmp`), Trivy `fs` et `config`. Temps mesuré : 2 min 34 s jusqu’aux corrections et tests, hors vérifications finales et CI.
+Résultats locaux : 116 tests Python, Ruff, Bandit, build Angular, étape Docker `test`, smoke Compose (boîte de recette dans `.test-tmp`), Trivy `fs` et `config`. Temps mesuré : 2 min 34 s jusqu’aux corrections et tests, hors vérifications finales et CI. PR #26 fusionnée le 29 novembre 2026 (`97e8deb`) sans revue indépendante, sur autorisation humaine explicite ; CI verte sur `e819df5`, avec 116 tests.
+
+Actions utilisateur requises après cette fusion :
+- créer `~/ContactFlow-inbox` (`mkdir -m 755 ~/ContactFlow-inbox`) ;
+- déplacer l’export réel hors de `data/` ;
+- redémarrer l’application pour monter le nouvel emplacement.
