@@ -89,3 +89,7 @@ La section « État des imports » du tableau de bord affiche :
 - les erreurs de lignes en attente et la date de la dernière analyse.
 
 Elle se met à jour après chaque import, analyse, restauration ou suppression. Elle ne présente que des agrégats, sans nom de fichier ni donnée de contact.
+
+## Serveur MCP local (prototype T10)
+
+`tools/mcp_status.py` permet à un client MCP lancé localement de consulter la santé de l’application et l’état agrégé des imports, sans aucune donnée de contact ni outil d’envoi. L’étude de faisabilité, les risques et les décisions requises sont décrits dans [docs/MCP_FEASIBILITY.md](docs/MCP_FEASIBILITY.md). L’usage avec un client d’IA distant n’est pas autorisé par défaut (R13).
