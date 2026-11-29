@@ -60,7 +60,7 @@ La PR #9 a été fusionnée le 28 novembre 2026 (`a0d4a3e`) sans revue indépend
 
 Les tâches T01 à T06 sont fusionnées. Restent ouverts :
 - la [checklist de recette manuelle](docs/MANUAL_TESTS.md), non exécutée : aucun parcours n’a été vérifié dans un navigateur réel ;
-- une revue indépendante a posteriori des PR #8, #9, #11, #13, #15, #16, #18, #20, #22, #24 et #26, fusionnées sans revue ;
+- une revue indépendante a posteriori des PR #8, #9, #11, #13, #15, #16, #18, #20, #22, #24, #26 et #28, fusionnées sans revue ;
 - l’import du fichier de référence comportant une colonne supplémentaire, à vérifier par l’utilisateur ;
 - la vérification dans un navigateur des lignes M07 et M07b de la checklist, ajoutées avec le correctif P3.
 
@@ -82,7 +82,7 @@ Résultats locaux : 42 tests Python, Ruff, Bandit, build Angular, étape Docker 
 | T08 | Codex | Awaiting export walkthrough |
 | T09 | Claude Code | Fusionnée sans revue indépendante (autorisation humaine explicite) · [#20](https://github.com/guillaumeboileaupro/ContactFlow/pull/20) |
 | T10 | Claude Code | Fusionnée sans revue indépendante (autorisation humaine explicite) · [#24](https://github.com/guillaumeboileaupro/ContactFlow/pull/24) |
-| T11 | Claude Code | En revue |
+| T11 | Claude Code | Fusionnée sans revue indépendante (autorisation humaine explicite) · [#28](https://github.com/guillaumeboileaupro/ContactFlow/pull/28) |
 | T12 | Claude Code | Fusionnée sans revue indépendante (autorisation humaine explicite) · [#16](https://github.com/guillaumeboileaupro/ContactFlow/pull/16) |
 | T13 | Claude Code | Fusionnée sans revue indépendante (autorisation humaine explicite) · [#22](https://github.com/guillaumeboileaupro/ContactFlow/pull/22) |
 | T14 | Claude Code | Passe intermédiaire fusionnée sans revue indépendante (autorisation humaine explicite) · [#26](https://github.com/guillaumeboileaupro/ContactFlow/pull/26) ; passe finale après T08 et T11 |
@@ -135,7 +135,7 @@ PR #16 fusionnée le 28 novembre 2026 (`97b856a`) sans revue indépendante, sur 
 - Terminées : T07 (import CSV, sur hypothèse de format) et T12 (tests de garanties).
 - En attente d’une action humaine :
   - T08 : confirmer le format CSV sur un export réel, avec `.test-tmp/csv_structure.py` ;
-  - ~~T11 : vérifier les capacités officielles de Proton Free~~ : fait (`docs/PROTON_FEASIBILITY.md`), en revue ;
+  - ~~T11 : vérifier les capacités officielles de Proton Free~~ : fusionnée (PR #28) ;
   - ~~décider d’une levée manuelle des désinscriptions (écart R06)~~ : ajoutée (PR #18).
 - T09 : construite sur une hypothèse (boîte de dépôt, confirmation humaine obligatoire), à confirmer avec T08.
 - T13 (tableau de bord des imports) : fusionnée (PR #22).
@@ -234,4 +234,4 @@ Décision humaine (29 novembre 2026) : T11 est attribuée à Claude Code. Vérif
 
 Décision humaine possible : abaisser de 500 à 50 le plafond accepté par le serveur.
 
-Non vérifié : comportement réel d’un compte Proton (aucun accès à un compte, à juste titre). Résultats locaux : 116 tests Python (dont le test de couverture des traductions) et build Angular réussis.
+Non vérifié : comportement réel d’un compte Proton (aucun accès à un compte, à juste titre). Résultats locaux : 116 tests Python (dont le test de couverture des traductions) et build Angular réussis. PR #28 fusionnée le 29 novembre 2026 (`1b47c8a`) sans revue indépendante, sur autorisation humaine explicite ; CI verte sur `57f77ec`.
