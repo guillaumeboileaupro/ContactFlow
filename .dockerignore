@@ -25,6 +25,7 @@
 !tools/
 !tools/mcp_status.py
 !pyproject.toml
+!compose.yaml
 !uv.lock
 !tests/
 !tests/test_app.py
@@ -40,6 +41,7 @@
 !tests/test_import_status.py
 !tests/test_imports.py
 !tests/test_inbox.py
+!tests/test_interim_checks.py
 !tests/test_secure_storage.py
 !tests/smoke.py
 !tests/make_synthetic_workbook.py

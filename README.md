@@ -77,7 +77,7 @@ Une désinscription persiste d’un import à l’autre. Après une vérificatio
 
 ## Boîte de dépôt (hypothèse T09)
 
-Déposez vos exports XLSX ou CSV dans le dossier `inbox/` du projet. Le conteneur le lit en lecture seule et l’analyse au démarrage, puis toutes les 5 minutes (`CONTACTFLOW_INBOX_INTERVAL`, en secondes) ou à la demande avec « Analyser maintenant ». Le panneau d’import liste chaque fichier avec son état. Un fichier valide se prévisualise, puis s’importe seulement après votre confirmation ; un fichier modifié depuis la prévisualisation est refusé. Un fichier déjà importé est signalé, et le réimporter ne change rien. Les journaux ne contiennent que des nombres. Le contenu de `inbox/` est ignoré par Git ; le dossier peut être remplacé par `CONTACTFLOW_INBOX_DIR`.
+Créez d’abord le dossier `~/ContactFlow-inbox` (`mkdir -m 755 ~/ContactFlow-inbox`). Il se trouve volontairement **hors du dépôt**, pour que des exports réels ne soient jamais présents dans le répertoire de travail lu par les outils de développement. Déposez-y vos exports XLSX ou CSV. Le conteneur le lit en lecture seule et l’analyse au démarrage, puis toutes les 5 minutes (`CONTACTFLOW_INBOX_INTERVAL`, en secondes) ou à la demande avec « Analyser maintenant ». Le panneau d’import liste chaque fichier avec son état. Un fichier valide se prévisualise, puis s’importe seulement après votre confirmation ; un fichier modifié depuis la prévisualisation est refusé. Un fichier déjà importé est signalé, et le réimporter ne change rien. Les journaux ne contiennent que des nombres. Le dossier peut être remplacé par `CONTACTFLOW_INBOX_DIR`, à condition qu’il reste hors du dépôt.
 
 ## État des imports
 

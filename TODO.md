@@ -85,7 +85,7 @@ Résultats locaux : 42 tests Python, Ruff, Bandit, build Angular, étape Docker 
 | T11 | Codex | Feasibility pending |
 | T12 | Claude Code | Fusionnée sans revue indépendante (autorisation humaine explicite) · [#16](https://github.com/guillaumeboileaupro/ContactFlow/pull/16) |
 | T13 | Claude Code | Fusionnée sans revue indépendante (autorisation humaine explicite) · [#22](https://github.com/guillaumeboileaupro/ContactFlow/pull/22) |
-| T14 | Codex | Blocked T07-T13 |
+| T14 | Claude Code | Passe intermédiaire en revue ; passe finale après T08 et T11 |
 
 ## Correctif · colonnes supplémentaires ignorées
 
@@ -188,3 +188,33 @@ Décisions humaines requises :
 - jeton local pour les points d’accès de données.
 
 Temps mesuré : 2 min 26 s jusqu’aux tests, hors étude et CI. PR #24 fusionnée le 29 novembre 2026 (`4de8b28`) sans revue indépendante, sur autorisation humaine explicite ; CI verte sur `08975ef`, avec 112 tests.
+
+## T14 · Passe intermédiaire (auto-revue, 29 novembre 2026)
+
+Décision humaine : faire une passe intermédiaire sur l’état fusionné (T07, T09, T10, T12, T13, R06) avant T08 et T11. Il s’agit d’une **auto-revue** : tout le code V2 examiné a été écrit par Claude Code. Elle ne remplace pas la revue indépendante a posteriori des PR concernées. La passe finale reste à faire après T08 et T11.
+
+| ID | Gravité | Constat | Correction | Test de régression |
+|---|---|---|---|---|
+| F1 | P1 (confidentialité) | La boîte de dépôt par défaut (`./inbox`) se trouvait dans le dépôt : des exports réels y auraient côtoyé le répertoire de travail lu par les outils et les agents (contraire à `SECURITY.md` et `AGENTS.md`). | Valeur par défaut `~/ContactFlow-inbox`, hors du dépôt ; `inbox/.gitkeep` supprimé ; documentation et `SECURITY.md` mis à jour. | `test_compose_inbox_default_is_outside_the_repository` |
+| F2 | P2 | Une exception inattendue lors de l’analyse d’un fichier arrêtait toute l’analyse, et `logger.exception` aurait journalisé une trace avec des chemins. Reproduit par une sonde : aucun fichier listé. | Échec isolé par fichier (marqué invalide) ; seul le type d’exception est journalisé. | `test_one_failing_file_does_not_stop_the_scan` |
+| F3 | P3 | Jetons de prévisualisation de la boîte de dépôt non plafonnés. | Plafond de 20, le plus ancien étant évincé. | `test_preview_tokens_are_capped` |
+| F4 | P3 (doc) | `INSTALL.md` indiquait le schéma « version 3 ». | Corrigé en version 5. | — |
+| F5 | P3 | `/health` répondait 500 pour une base d’une version plus récente. | Réponse 503 ; base inchangée. | `test_health_reports_unavailable_for_a_newer_database` |
+
+Les quatre tests de régression échouent sur le code précédent.
+
+Contrôlé sans constat :
+- import CSV : encodage, guillemets stricts, limites, lien du jeton au type ;
+- levée R06 : prudente et tracée, effacée à la suppression ;
+- restauration : tables v4 et v5, désinscriptions conservées ;
+- idempotence de `save_import` ;
+- `/api/import/status` : agrégats seulement ;
+- MCP : liste fermée, loopback, stdio ;
+- boîte de dépôt : refus des noms hors liste et des liens symboliques, lecture seule effective ;
+- Bandit sans exception, Trivy `fs` et `config`, smoke Compose.
+
+Non contrôlé : parcours dans un navigateur (checklist), client MCP réel, export réel (T08), Proton (T11).
+
+Recommandation : un fichier d’export réel se trouve actuellement dans `data/`, dans le dépôt. Il est ignoré par Git, mais présent dans le répertoire de travail. Le déplacer hors du dépôt, par exemple dans `~/ContactFlow-inbox`.
+
+Résultats locaux : 116 tests Python, Ruff, Bandit, build Angular, étape Docker `test`, smoke Compose (boîte de recette dans `.test-tmp`), Trivy `fs` et `config`. Temps mesuré : 2 min 34 s jusqu’aux corrections et tests, hors vérifications finales et CI.

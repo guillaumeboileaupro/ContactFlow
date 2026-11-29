@@ -6,7 +6,9 @@ services:
     volumes:
       - contactflow-data:/var/lib/contactflow
       - contactflow-key:/var/lib/contactflow-keys
-      - ${CONTACTFLOW_INBOX_DIR:-./inbox}:/var/lib/contactflow-inbox:ro
+      # Outside the repository on purpose: real exports must never sit in the
+      # working tree that development tools and agents read.
+      - ${CONTACTFLOW_INBOX_DIR:-${HOME}/ContactFlow-inbox}:/var/lib/contactflow-inbox:ro
     environment:
       CONTACTFLOW_INBOX_INTERVAL: ${CONTACTFLOW_INBOX_INTERVAL:-300}
     read_only: true

@@ -197,3 +197,41 @@ def test_inbox_endpoints_absent_without_folder(tmp_path: Path) -> None:
     app = create_app(tmp_path / "db", key_file=tmp_path / "key")
     with TestClient(app, base_url="http://localhost") as client:
         assert client.get("/api/inbox").status_code == 404
+
+
+def test_one_failing_file_does_not_stop_the_scan(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    import backend.inbox as inbox_module
+
+    inbox, client, _ = make(tmp_path)
+    (inbox / "a-private-name.csv").write_bytes(csv_bytes([row()]))
+    (inbox / "b.csv").write_bytes(csv_bytes([row("b@example.test")]))
+    original = inbox_module.parse
+
+    def parse(kind: str, data: bytes):
+        if b"demo@" in data:
+            raise TypeError("unexpected parser failure")
+        return original(kind, data)
+
+    monkeypatch.setattr(inbox_module, "parse", parse)
+    caplog.set_level(logging.INFO, logger="backend.inbox")
+    with client:
+        files = scan(client)
+    assert {n: f["status"] for n, f in files.items()} == {
+        "a-private-name.csv": "invalid",
+        "b.csv": "valid",
+    }
+    assert "a-private-name" not in caplog.text
+
+
+def test_preview_tokens_are_capped(tmp_path: Path) -> None:
+    from backend.inbox import MAX_TOKENS
+
+    inbox, client, _ = make(tmp_path)
+    (inbox / "a.csv").write_bytes(csv_bytes([row()]))
+    with client:
+        scan(client)
+        tokens = [preview(client, "a.csv")["token"] for _ in range(MAX_TOKENS + 1)]
+        assert confirm(client, "a.csv", tokens[0]).status_code == 400
+        assert confirm(client, "a.csv", tokens[-1]).status_code == 200
