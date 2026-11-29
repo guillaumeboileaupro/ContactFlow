@@ -138,3 +138,9 @@ PR #16 fusionnée le 28 novembre 2026 (`97b856a`) sans revue indépendante, sur 
   - T11 : vérifier les capacités officielles de Proton Free ;
   - décider d’une levée manuelle des désinscriptions (écart R06).
 - Bloquées : T09 par T08 ; T10 et T13 par T09 ; T14 par T07 à T13.
+
+## R06 · Levée manuelle des désinscriptions
+
+Décision humaine (29 novembre 2026) : ajouter la levée manuelle. `POST /api/contacts/opt-out/lift` agit sur un seul contact désinscrit, avec confirmation explicite et motif choisi dans une liste fermée (pas de texte libre). Chaque levée est tracée dans `opt_out_lifts` (migration v4) et s’affiche dans le répertoire. Fonctionnement prudent : le contact reste non autorisé jusqu’au prochain import « Oui », et un « Non » ultérieur le désinscrit de nouveau. Une restauration antérieure rétablit la désinscription, et une suppression efface les levées. Les sauvegardes v3 sont migrées à la restauration. Interface : badge « Désinscrit », bouton « Lever… », panneau de confirmation avec gestion du focus et fermeture par Échap, textes traduits.
+
+Résultats locaux : 91 tests Python, dont 7 nouveaux. Une mutation volontaire (levée qui rend le contact autorisé immédiatement) en fait échouer 2. Ruff et build Angular réussis. Non vérifié : parcours dans un navigateur (M13b). Temps mesuré : 3 min 31 s jusqu’aux tests, hors documentation et CI.

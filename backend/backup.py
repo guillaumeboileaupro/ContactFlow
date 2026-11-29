@@ -21,7 +21,14 @@ NONCE_SIZE = 12
 SCRYPT_LOG2_N, SCRYPT_R, SCRYPT_P = 17, 8, 1
 HEADER_SIZE = len(MAGIC) + 3 + SALT_SIZE + NONCE_SIZE
 MAX_BACKUP = 32 * 1024 * 1024
-TABLES = {"contacts", "contact_history", "welcome_history", "settings", "suppressions"}
+TABLES = {
+    "contacts",
+    "contact_history",
+    "welcome_history",
+    "settings",
+    "suppressions",
+    "opt_out_lifts",
+}
 
 
 class BackupError(ValueError):

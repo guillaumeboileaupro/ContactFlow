@@ -106,6 +106,21 @@ const fr = {
   loading: 'Chargement…',
   noMatch: 'Aucun contact ne correspond à ces critères.',
   noName: 'Sans nom',
+  optedOut: 'Désinscrit',
+  lift: 'Lever…',
+  liftFor: 'Lever la désinscription de {email}',
+  liftTitle: 'Lever la désinscription de {email}',
+  liftIntro: 'À utiliser uniquement après une vérification explicite. Le contact reste non autorisé jusqu’au prochain import qui indique « Oui » ; un « Non » ultérieur le désinscrit de nouveau. La levée est enregistrée avec sa date et son motif.',
+  liftReason: 'Motif',
+  reasonConsent: 'Consentement vérifié auprès du contact',
+  reasonImport: 'Erreur d’import corrigée',
+  liftConfirm: 'J’ai vérifié ce motif et je lève la désinscription',
+  liftSubmit: 'Lever la désinscription',
+  cancel: 'Annuler',
+  liftDone: 'Désinscription levée. Le contact sera autorisé au prochain import indiquant « Oui ».',
+  liftImpossible: 'Levée impossible.',
+  liftRetry: 'Levée impossible. Réessayez.',
+  liftedAt: 'Désinscription levée le {date} UTC',
 };
 
 export type MessageKey = keyof typeof fr;
@@ -215,6 +230,21 @@ const en: Record<MessageKey, string> = {
   loading: 'Loading…',
   noMatch: 'No contact matches these criteria.',
   noName: 'No name',
+  optedOut: 'Opted out',
+  lift: 'Lift…',
+  liftFor: 'Lift the opt-out of {email}',
+  liftTitle: 'Lift the opt-out of {email}',
+  liftIntro: 'Use only after an explicit verification. The contact stays not allowed until the next import stating “Oui”; a later “Non” opts it out again. The lift is recorded with its date and reason.',
+  liftReason: 'Reason',
+  reasonConsent: 'Consent verified with the contact',
+  reasonImport: 'Import error corrected',
+  liftConfirm: 'I have verified this reason and lift the opt-out',
+  liftSubmit: 'Lift the opt-out',
+  cancel: 'Cancel',
+  liftDone: 'Opt-out lifted. The contact will be allowed at the next import stating “Oui”.',
+  liftImpossible: 'Lift not possible.',
+  liftRetry: 'Lift not possible. Try again.',
+  liftedAt: 'Opt-out lifted on {date} UTC',
 };
 
 export const MESSAGES: Record<Lang, Record<MessageKey, string>> = { fr, en };
@@ -274,6 +304,7 @@ export const SERVER_MESSAGES_EN: Record<string, string> = {
   'nombre de champs ou longueur invalide.': 'wrong number of fields or value too long.',
   'Encodage non pris en charge : UTF-8 requis.': 'Unsupported encoding: UTF-8 required.',
   'Fichier CSV invalide.': 'Invalid CSV file.',
+  'Ce contact n’est pas désinscrit.': 'This contact has not opted out.',
 };
 
 const ROW_MESSAGE = /^Ligne (\d+) : (.+)$/;

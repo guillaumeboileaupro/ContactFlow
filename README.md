@@ -70,3 +70,7 @@ Aucune durée de conservation automatique n’est appliquée : elle relève d’
 ## Langue, thème et accessibilité
 
 L’interface est disponible en français et en anglais, avec les thèmes clair, sombre ou système. Les choix sont conservés dans le navigateur (`localStorage`), sans aucun envoi au serveur. Les messages d’erreur de l’API, rédigés en français, sont traduits côté interface ; `tests/test_frontend_static.py` échoue si un message du serveur n’a pas de traduction. Le message de bienvenue reste rédigé en français. La page propose un lien d’évitement et une légende de tableau, annonce les états et respecte le mode de couleurs forcées. Les contrastes des deux thèmes sont vérifiés automatiquement (WCAG AA : 4,5:1 pour le texte, 3:1 pour les bordures de champ et le focus). L’automatisation de navigateur est interdite : les parcours réels sont couverts par la [checklist manuelle](docs/MANUAL_TESTS.md).
+
+## Levée d’une désinscription
+
+Une désinscription persiste d’un import à l’autre. Après une vérification explicite, le bouton « Lever… » d’un contact désinscrit ouvre un panneau : choix du motif dans une liste fermée, case de confirmation, puis validation. La levée est enregistrée avec sa date et son motif. Elle ne rend pas le contact autorisé immédiatement : il le redevient au prochain import qui indique « Oui » pour lui (vous pouvez reconfirmer le même fichier), et un « Non » ultérieur le désinscrit de nouveau. Restaurer une sauvegarde antérieure à la levée rétablit la désinscription.

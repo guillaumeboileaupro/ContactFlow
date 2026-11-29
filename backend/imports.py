@@ -34,7 +34,7 @@ HEADERS = (
 MAX_FILE = 5 * 1024 * 1024
 MAX_EXPANDED = 40 * 1024 * 1024
 MAX_ROWS = 10000
-SCHEMA_VERSION = 3
+SCHEMA_VERSION = 4
 MAX_EXTRA_COLUMNS = 16
 MAX_COLUMNS = len(HEADERS) + MAX_EXTRA_COLUMNS
 EMAIL = re.compile(r"^[^\s@]+@[^\s@]+\.[^\s@]+$")
@@ -274,6 +274,17 @@ def migrate(connection: sqlite3.Connection) -> None:
                 welcomed_at TEXT,
                 deleted_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)""")
             connection.execute("PRAGMA user_version = 3")
+        version = 3
+    if version == 3:
+        with connection:
+            connection.execute("BEGIN IMMEDIATE")
+            connection.execute("""CREATE TABLE opt_out_lifts (
+                id INTEGER PRIMARY KEY,
+                contact_id INTEGER NOT NULL REFERENCES contacts(id),
+                reason TEXT NOT NULL
+                    CHECK (reason IN ('consent_verified', 'import_error')),
+                lifted_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)""")
+            connection.execute("PRAGMA user_version = 4")
 
 
 def save_import(connection: sqlite3.Connection, rows: list[dict[str, str]]) -> None:
