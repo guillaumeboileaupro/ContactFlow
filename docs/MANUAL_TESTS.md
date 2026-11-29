@@ -9,6 +9,8 @@ L’automatisation de navigateur est interdite dans ce projet (`AGENTS.md`). Cet
 
   ```sh
   export COMPOSE_PROJECT_NAME=contactflow-recette CONTACTFLOW_PORT=0
+  export CONTACTFLOW_INBOX_DIR="$PWD/.test-tmp/inbox"   # boîte de recette, synthétique
+  mkdir -p "$CONTACTFLOW_INBOX_DIR"
   docker compose up --build --wait
   docker compose port app 8080          # adresse à ouvrir dans le navigateur
   PYTHONPATH=. uv run python tests/make_synthetic_workbook.py
@@ -50,8 +52,8 @@ L’automatisation de navigateur est interdite dans ce projet (`AGENTS.md`). Cet
 | M12 | Restaurer la même sauvegarde avec la bonne phrase secrète, après avoir coché la confirmation. | « Sauvegarde restaurée. » s’affiche. emma reste supprimée et alice reste « Envoi enregistré ». | ☐ |
 | M13 | Réimporter `synthetic-contacts.xlsx`. | emma revient. alice reste « Envoi enregistré ». chloe reste « Non autorisé ». | ☐ |
 | M13b | Pour chloe (« Non »), cliquer sur « Lever… », choisir un motif, cocher la confirmation, valider, puis réimporter un fichier où chloe a « Oui ». Recommencer au clavier seul ; Échap ferme le panneau. | Le focus va au titre du panneau. Après validation, chloe est « Non autorisé » avec « Désinscription levée le … UTC ». Après le réimport, chloe est « Autorisé ». | ☐ |
-| M13c | Copier `.test-tmp/synthetic-contacts.csv` dans `inbox/`, puis cliquer sur « Analyser maintenant ». Prévisualiser le fichier, le modifier, puis confirmer ; le prévisualiser de nouveau, confirmer, puis réanalyser. | Le fichier est « valide · 5 ligne(s) ». La confirmation après modification est refusée. Après la deuxième confirmation, il est « déjà importé », et un nouvel import indique 0 nouveau et 5 inchangés. | ☐ |
-| M13d | Après M13c, consulter « État des imports », puis déposer `invalid.xlsx` dans `inbox/` et lancer l’analyse. | Le dernier import et la dernière synchronisation affichent la date, la source et 5 ligne(s). L’état de la boîte compte 1 fichier invalide, et les erreurs de lignes valent 1. Aucun nom de fichier n’apparaît dans la section. | ☐ |
+| M13c | Copier `.test-tmp/synthetic-contacts.csv` dans la boîte de dépôt de la pile de recette (`CONTACTFLOW_INBOX_DIR`, par exemple `.test-tmp/inbox`), puis cliquer sur « Analyser maintenant ». Prévisualiser le fichier, le modifier, puis confirmer ; le prévisualiser de nouveau, confirmer, puis réanalyser. | Le fichier est « valide · 5 ligne(s) ». La confirmation après modification est refusée. Après la deuxième confirmation, il est « déjà importé », et un nouvel import indique 0 nouveau et 5 inchangés. | ☐ |
+| M13d | Après M13c, consulter « État des imports », puis déposer `invalid.xlsx` dans la même boîte de dépôt et lancer l’analyse. | Le dernier import et la dernière synchronisation affichent la date, la source et 5 ligne(s). L’état de la boîte compte 1 fichier invalide, et les erreurs de lignes valent 1. Aucun nom de fichier n’apparaît dans la section. | ☐ |
 | M15 | Avec un client MCP réel, configuré comme dans `docs/MCP_FEASIBILITY.md` et de préférence avec un modèle local : lister les outils, puis appeler chacun d’eux. | Seuls `contactflow_health` et `contactflow_import_status` apparaissent. Les réponses ne contiennent que des nombres et des dates, sans nom de fichier ni adresse. | ☐ |
 | M14 | Lancer `docker compose restart`, puis recharger la page. | Les contacts, les accueils enregistrés et les préférences de langue et de thème sont conservés. | ☐ |
 

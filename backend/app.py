@@ -78,7 +78,7 @@ def create_app(
         try:
             with storage.open(write=not database.exists()) as connection:
                 migrate(connection)
-        except StorageUnavailable:
+        except (StorageUnavailable, ValueError):
             logger.warning("SQLite health check failed")
             return JSONResponse({"status": "unavailable"}, status_code=503)
         return JSONResponse({"status": "ok"})

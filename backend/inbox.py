@@ -27,7 +27,6 @@ from backend.csv_import import parse_csv_report
 from backend.http_guard import payload
 from backend.imports import (
     MAX_FILE,
-    ImportErrorDetail,
     imported_at,
     migrate,
     parse_workbook_report,
@@ -41,6 +40,7 @@ logger = logging.getLogger(__name__)
 KINDS = {".xlsx": "xlsx", ".csv": "csv"}
 MAX_FILES = 50
 TOKEN_LIFETIME = 900
+MAX_TOKENS = 20
 
 
 @dataclass
@@ -155,7 +155,7 @@ class Inbox:
                 )
                 if errors or not rows:
                     item.status = "invalid"
-            except ImportErrorDetail:
+            except Exception:  # one bad file must not stop the scan or leak in logs
                 item.status, item.errors = "invalid", 1
             found[entry.name] = item
             self._cache[entry.name] = (stat.st_size, stat.st_mtime_ns, item)
@@ -190,8 +190,8 @@ class Inbox:
         while True:
             try:
                 await asyncio.to_thread(self.scan)
-            except Exception:  # keep the schedule alive; details stay out of logs
-                logger.exception("Inbox scan failed")
+            except Exception as exc:  # keep the schedule alive; no path or value
+                logger.warning("Inbox scan failed: %s", type(exc).__name__)
             await asyncio.sleep(interval)
 
 
@@ -237,6 +237,8 @@ def inbox_router(inbox: Inbox) -> APIRouter:
             now = time.monotonic()
             for stale in [t for t, v in tokens.items() if v[0] < now]:
                 del tokens[stale]
+            while len(tokens) >= MAX_TOKENS:
+                del tokens[next(iter(tokens))]
             token = secrets.token_urlsafe(32)
             digest = hashlib.sha256(data).hexdigest()
             tokens[token] = (now + TOKEN_LIFETIME, body.name, digest)
