@@ -60,7 +60,7 @@ La PR #9 a été fusionnée le 28 novembre 2026 (`a0d4a3e`) sans revue indépend
 
 Les tâches T01 à T06 sont fusionnées. Restent ouverts :
 - la [checklist de recette manuelle](docs/MANUAL_TESTS.md), non exécutée : aucun parcours n’a été vérifié dans un navigateur réel ;
-- une revue indépendante a posteriori des PR #8, #9, #11, #13, #15 et #16, fusionnées sans revue ;
+- une revue indépendante a posteriori des PR #8, #9, #11, #13, #15, #16 et #18, fusionnées sans revue ;
 - l’import du fichier de référence comportant une colonne supplémentaire, à vérifier par l’utilisateur ;
 - la vérification dans un navigateur des lignes M07 et M07b de la checklist, ajoutées avec le correctif P3.
 
@@ -136,11 +136,11 @@ PR #16 fusionnée le 28 novembre 2026 (`97b856a`) sans revue indépendante, sur 
 - En attente d’une action humaine :
   - T08 : confirmer le format CSV sur un export réel, avec `.test-tmp/csv_structure.py` ;
   - T11 : vérifier les capacités officielles de Proton Free ;
-  - décider d’une levée manuelle des désinscriptions (écart R06).
+  - ~~décider d’une levée manuelle des désinscriptions (écart R06)~~ : ajoutée (PR #18).
 - Bloquées : T09 par T08 ; T10 et T13 par T09 ; T14 par T07 à T13.
 
 ## R06 · Levée manuelle des désinscriptions
 
 Décision humaine (29 novembre 2026) : ajouter la levée manuelle. `POST /api/contacts/opt-out/lift` agit sur un seul contact désinscrit, avec confirmation explicite et motif choisi dans une liste fermée (pas de texte libre). Chaque levée est tracée dans `opt_out_lifts` (migration v4) et s’affiche dans le répertoire. Fonctionnement prudent : le contact reste non autorisé jusqu’au prochain import « Oui », et un « Non » ultérieur le désinscrit de nouveau. Une restauration antérieure rétablit la désinscription, et une suppression efface les levées. Les sauvegardes v3 sont migrées à la restauration. Interface : badge « Désinscrit », bouton « Lever… », panneau de confirmation avec gestion du focus et fermeture par Échap, textes traduits.
 
-Résultats locaux : 91 tests Python, dont 7 nouveaux. Une mutation volontaire (levée qui rend le contact autorisé immédiatement) en fait échouer 2. Ruff et build Angular réussis. Non vérifié : parcours dans un navigateur (M13b). Temps mesuré : 3 min 31 s jusqu’aux tests, hors documentation et CI.
+Résultats locaux : 91 tests Python, dont 7 nouveaux. Une mutation volontaire (levée qui rend le contact autorisé immédiatement) en fait échouer 2. Ruff et build Angular réussis. Non vérifié : parcours dans un navigateur (M13b). Temps mesuré : 3 min 31 s jusqu’aux tests, hors documentation et CI. PR #18 fusionnée le 29 novembre 2026 (`ec4d641`) sans revue indépendante, sur autorisation humaine explicite ; CI verte sur `6a31565`, avec 91 tests.
