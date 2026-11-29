@@ -8,6 +8,8 @@
 *.db*
 data/
 imports/
+inbox/*
+!inbox/.gitkeep
 backups/
 node_modules/
 .venv/

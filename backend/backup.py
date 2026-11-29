@@ -28,6 +28,7 @@ TABLES = {
     "settings",
     "suppressions",
     "opt_out_lifts",
+    "import_files",
 }
 
 

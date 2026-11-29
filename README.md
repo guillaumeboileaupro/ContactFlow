@@ -74,3 +74,7 @@ L’interface est disponible en français et en anglais, avec les thèmes clair,
 ## Levée d’une désinscription
 
 Une désinscription persiste d’un import à l’autre. Après une vérification explicite, le bouton « Lever… » d’un contact désinscrit ouvre un panneau : choix du motif dans une liste fermée, case de confirmation, puis validation. La levée est enregistrée avec sa date et son motif. Elle ne rend pas le contact autorisé immédiatement : il le redevient au prochain import qui indique « Oui » pour lui (vous pouvez reconfirmer le même fichier), et un « Non » ultérieur le désinscrit de nouveau. Restaurer une sauvegarde antérieure à la levée rétablit la désinscription.
+
+## Boîte de dépôt (hypothèse T09)
+
+Déposez vos exports XLSX ou CSV dans le dossier `inbox/` du projet. Le conteneur le lit en lecture seule et l’analyse au démarrage, puis toutes les 5 minutes (`CONTACTFLOW_INBOX_INTERVAL`, en secondes) ou à la demande avec « Analyser maintenant ». Le panneau d’import liste chaque fichier avec son état. Un fichier valide se prévisualise, puis s’importe seulement après votre confirmation ; un fichier modifié depuis la prévisualisation est refusé. Un fichier déjà importé est signalé, et le réimporter ne change rien. Les journaux ne contiennent que des nombres. Le contenu de `inbox/` est ignoré par Git ; le dossier peut être remplacé par `CONTACTFLOW_INBOX_DIR`.

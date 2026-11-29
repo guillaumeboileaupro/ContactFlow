@@ -152,11 +152,17 @@ def test_migrate_v1_preserves_contacts():
     assert not errors
     save_import(connection, rows)
     with connection:
-        for table in ("welcome_history", "settings", "suppressions", "opt_out_lifts"):
+        for table in (
+            "welcome_history",
+            "settings",
+            "suppressions",
+            "opt_out_lifts",
+            "import_files",
+        ):
             connection.execute(f"DROP TABLE {table}")  # noqa: S608 - fixed names
         connection.execute("PRAGMA user_version = 1")
     migrate(connection)
-    assert connection.execute("PRAGMA user_version").fetchone() == (4,)
+    assert connection.execute("PRAGMA user_version").fetchone() == (5,)
     assert connection.execute("SELECT count(*) FROM contacts").fetchone() == (1,)
     assert connection.execute("SELECT count(*) FROM welcome_history").fetchone() == (0,)
 

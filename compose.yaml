@@ -6,6 +6,9 @@ services:
     volumes:
       - contactflow-data:/var/lib/contactflow
       - contactflow-key:/var/lib/contactflow-keys
+      - ${CONTACTFLOW_INBOX_DIR:-./inbox}:/var/lib/contactflow-inbox:ro
+    environment:
+      CONTACTFLOW_INBOX_INTERVAL: ${CONTACTFLOW_INBOX_INTERVAL:-300}
     read_only: true
     security_opt:
       - no-new-privileges:true
