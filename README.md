@@ -78,3 +78,14 @@ Une désinscription persiste d’un import à l’autre. Après une vérificatio
 ## Boîte de dépôt (hypothèse T09)
 
 Déposez vos exports XLSX ou CSV dans le dossier `inbox/` du projet. Le conteneur le lit en lecture seule et l’analyse au démarrage, puis toutes les 5 minutes (`CONTACTFLOW_INBOX_INTERVAL`, en secondes) ou à la demande avec « Analyser maintenant ». Le panneau d’import liste chaque fichier avec son état. Un fichier valide se prévisualise, puis s’importe seulement après votre confirmation ; un fichier modifié depuis la prévisualisation est refusé. Un fichier déjà importé est signalé, et le réimporter ne change rien. Les journaux ne contiennent que des nombres. Le contenu de `inbox/` est ignoré par Git ; le dossier peut être remplacé par `CONTACTFLOW_INBOX_DIR`.
+
+## État des imports
+
+La section « État des imports » du tableau de bord affiche :
+- le dernier import réussi (date, source, nombre de lignes) ;
+- la dernière synchronisation depuis la boîte de dépôt ;
+- le nombre d’imports enregistrés ;
+- l’état de la boîte de dépôt (fichiers à confirmer, invalides, illisibles ou trop volumineux) ;
+- les erreurs de lignes en attente et la date de la dernière analyse.
+
+Elle se met à jour après chaque import, analyse, restauration ou suppression. Elle ne présente que des agrégats, sans nom de fichier ni donnée de contact.

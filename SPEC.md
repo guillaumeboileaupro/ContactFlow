@@ -41,3 +41,7 @@ An opt-out persists across imports until a human lifts it after an explicit veri
 ## Inbox validation · working hypothesis (T09, to confirm in T08)
 
 Files are dropped by hand in a local inbox folder (`./inbox`, mounted read-only in the container). A scan runs at start-up and then every `CONTACTFLOW_INBOX_INTERVAL` seconds (300 by default), and on demand. It only validates: at most 50 regular `.xlsx` or `.csv` files, hidden files and symbolic links ignored, each reported as valid, invalid, unreadable (retried at the next scan) or too large. Nothing is imported until the user previews a file and confirms it; the file is read again and must be unchanged since the preview. Imported files are remembered by SHA-256 only (`import_files`, schema v5, no name or content), and a row identical to the contact's latest history adds nothing, so a repeated import changes nothing. Logs carry counts only, never file names or contact values. Nothing is ever deleted because it is absent from a file.
+
+## Import status (T13)
+
+`GET /api/import/status` returns aggregates only: storage availability, the number of recorded imports by source, the last successful import and the last inbox import (date in UTC with offset, format, source, row count), and for the inbox the date of the last scan, a folder error flag, file counts by status, pending row errors, files awaiting confirmation and files already imported. It never returns a file name, a digest or a contact value, so it can back a future local read-only status tool (T10).

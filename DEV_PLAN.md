@@ -28,7 +28,7 @@ Preserve V1 functionality and finish T06 before starting V2. Scope: neutral admi
 | T10 | Local MCP feasibility: aggregate import status and health only, authentication and least privilege; no contact disclosure or send tools | 20-40 min | T09 |
 | T11 | Verify official Proton Free integration capabilities and constraints; preserve manual workflow if unsupported | TBD | Provider verification |
 | T12 | Preserve manual confirmation and history; test opt-outs and duplicate prevention (Claude Code, reassigned by the user) | 25-40 min | T07 |
-| T13 | Dashboard for import status, aggregate errors and last successful synchronization | 20-30 min | T09 |
+| T13 | Dashboard for import status, aggregate errors and last successful synchronization (Claude Code, reassigned by the user) | 20-30 min | T09 |
 | T14 | Targeted regression, security and documentation checks | 20-30 min | T07-T13 |
 
 Known subtotal: 115-190 min, excluding T08/T11, CI and corrections. Estimates are provisional. CSV delimiter, encoding, exact headers, snapshot versus incremental export semantics, multiple sources and authorized acquisition method remain to be confirmed. Existing XLSX schema is a reference, not proof of CSV format. No absence-based deletion until snapshot semantics are verified. Preserve opt-outs and history; only literal Oui can satisfy the subscription gate, which is not sufficient proof of legal authorization. No silent widening of permissions. Proton Free sending is not assumed to be available through an official interface. Any change to communication permissions requires a separate scope decision.
