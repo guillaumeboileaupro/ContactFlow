@@ -96,4 +96,4 @@ Elle se met à jour après chaque import, analyse, restauration ou suppression. 
 
 ## Proton Mail Free
 
-L’offre Free n’offre ni Bridge, ni jetons SMTP, ni API d’envoi : l’envoi reste manuel dans le webmail, comme l’exigent les règles du projet. Elle limite l’envoi à 50 e-mails par heure et 150 par jour, chaque destinataire en Cci comptant pour un envoi. Voir [docs/PROTON_FEASIBILITY.md](docs/PROTON_FEASIBILITY.md), vérifié le 29 novembre 2026.
+L’offre Free n’offre ni Bridge, ni jetons SMTP, ni API d’envoi : l’envoi reste manuel dans le webmail, comme l’exigent les règles du projet. Elle limite l’envoi à 50 e-mails par heure et 150 par jour, chaque destinataire en Cci comptant pour un envoi. ContactFlow refuse donc toute préparation de plus de 50 destinataires ; la limite reste réglable de 1 à 50. Voir [docs/PROTON_FEASIBILITY.md](docs/PROTON_FEASIBILITY.md), vérifié le 29 novembre 2026.

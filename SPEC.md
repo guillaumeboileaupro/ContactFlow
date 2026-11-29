@@ -49,3 +49,7 @@ Files are dropped by hand in a local inbox folder (`~/ContactFlow-inbox` by defa
 ## Local MCP status server · prototype (T10)
 
 `tools/mcp_status.py` is an optional, dependency-free MCP server over stdio. It exposes two argument-less, read-only tools (`contactflow_health`, `contactflow_import_status`), calls only `GET /health` and `GET /api/import/status` on a loopback address, and rebuilds every answer from an explicit allowlist, so no contact value, file name or digest can pass through. It opens no network port and has no tool to list contacts, import or send. Its use with a remote AI client requires an explicit human decision (R13); see `docs/MCP_FEASIBILITY.md`.
+
+## Recipient cap (R17, T11)
+
+A prepared message has at most 50 recipients (`MAX_RECIPIENTS`), the hourly sending limit of Proton Mail Free, where each Bcc recipient counts as one send. The per-message limit stays configurable from 1 to 50; the server rejects any preparation above it.

@@ -244,3 +244,27 @@ def test_oldest_pending_preparation_is_evicted(tmp_path: Path) -> None:
         tokens = [prepare_token(c, [1]) for _ in range(MAX_PENDING + 1)]
         assert record_token(c, tokens[0]).status_code == 400
         assert record_token(c, tokens[-1]).json() == {"recorded": 1}
+
+
+def test_recipient_cap_matches_proton_free_hourly_limit(tmp_path: Path) -> None:
+    from backend.manual_mail import MAX_RECIPIENTS
+
+    assert MAX_RECIPIENTS == 50
+    db, key = tmp_path / "db", tmp_path / "key"
+    add_rows(
+        SecureStorage(db, key),
+        [row(f"u{i}@example.test") for i in range(MAX_RECIPIENTS + 1)],
+    )
+    with TestClient(create_app(db, key_file=key), base_url="http://localhost") as c:
+        ids = list(range(1, MAX_RECIPIENTS + 2))
+
+        def prepare(selection: list[int], limit: int) -> int:
+            return c.post(
+                "/api/manual-mail/prepare",
+                headers=HEADERS,
+                json={"ids": selection, "limit": limit},
+            ).status_code
+
+        assert prepare(ids[:MAX_RECIPIENTS], MAX_RECIPIENTS) == 200
+        assert prepare(ids, MAX_RECIPIENTS + 1) == 400
+        assert prepare(ids[:1], MAX_RECIPIENTS + 1) == 400

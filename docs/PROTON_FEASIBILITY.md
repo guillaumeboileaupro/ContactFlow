@@ -33,14 +33,14 @@ La page ne fixe un maximum de 100 destinataires par message que pour les offres 
 
 ## Conséquences pour ContactFlow
 
-- La limite de destinataires par message est configurable (R17). Sa valeur par défaut, **50**, correspond à la limite horaire de l’offre Free. Le serveur accepte jusqu’à 500 destinataires, mais un tel message dépasserait les limites de Proton Free.
+- La limite de destinataires par message est configurable de 1 à **50** (R17). Le serveur refuse désormais toute préparation au-delà de 50 destinataires, soit la limite horaire de l’offre Free.
 - La note affichée à côté de la limite rappelle désormais les plafonds de l’offre Free et indique qu’ils ne garantissent pas la livraison.
 - Recommandation d’usage : avec l’offre Free, un message de 50 destinataires au plus par heure et 3 messages par jour au plus, surtout si le compte est récent. Ces plafonds sont des limites, pas des objectifs.
 - Aucune modification du flux : la préparation reste manuelle (copie des Cci, de l’objet et du message) et l’envoi est confirmé à la main.
 
-## Décision possible (humaine)
+## Décision humaine (29 novembre 2026)
 
-- Abaisser le plafond accepté par le serveur (aujourd’hui 500) à 50, pour empêcher toute préparation qui dépasserait la limite horaire de l’offre Free. Le point n’est pas tranché ici, car R17 demande des limites *configurables*.
+- Le plafond accepté par le serveur est abaissé de 500 à 50 destinataires (`MAX_RECIPIENTS`). La limite reste configurable en dessous de ce plafond.
 
 ## Sources
 

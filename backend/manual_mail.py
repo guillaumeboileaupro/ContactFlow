@@ -17,6 +17,8 @@ EMAIL_SAFE = re.compile(r"[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9.-]+\.[a-z]{2,63}
 SUBJECT = "Bienvenue"
 BASE_BODY = "Bonjour,\n\nBienvenue et merci pour votre inscription.\n\nCordialement"
 TOKEN_LIFETIME = 1800
+# Proton Mail Free: 50 sends per hour, each Bcc recipient counting (T11).
+MAX_RECIPIENTS = 50
 MAX_PENDING = 20
 PHONE_BODY = (
     "\n\nSi vous le souhaitez, vous pouvez nous communiquer votre numéro de téléphone."
@@ -25,8 +27,8 @@ PHONE_BODY = (
 
 class Selection(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    ids: list[StrictInt] = Field(min_length=1, max_length=500)
-    limit: StrictInt = Field(ge=1, le=500)
+    ids: list[StrictInt] = Field(min_length=1, max_length=MAX_RECIPIENTS)
+    limit: StrictInt = Field(ge=1, le=MAX_RECIPIENTS)
     include_phone: bool = False
 
 
