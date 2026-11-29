@@ -82,7 +82,7 @@ Résultats locaux : 42 tests Python, Ruff, Bandit, build Angular, étape Docker 
 | T08 | Codex | Awaiting export walkthrough |
 | T09 | Claude Code | Fusionnée sans revue indépendante (autorisation humaine explicite) · [#20](https://github.com/guillaumeboileaupro/ContactFlow/pull/20) |
 | T10 | Claude Code | Fusionnée sans revue indépendante (autorisation humaine explicite) · [#24](https://github.com/guillaumeboileaupro/ContactFlow/pull/24) |
-| T11 | Codex | Feasibility pending |
+| T11 | Claude Code | En revue |
 | T12 | Claude Code | Fusionnée sans revue indépendante (autorisation humaine explicite) · [#16](https://github.com/guillaumeboileaupro/ContactFlow/pull/16) |
 | T13 | Claude Code | Fusionnée sans revue indépendante (autorisation humaine explicite) · [#22](https://github.com/guillaumeboileaupro/ContactFlow/pull/22) |
 | T14 | Claude Code | Passe intermédiaire fusionnée sans revue indépendante (autorisation humaine explicite) · [#26](https://github.com/guillaumeboileaupro/ContactFlow/pull/26) ; passe finale après T08 et T11 |
@@ -135,12 +135,12 @@ PR #16 fusionnée le 28 novembre 2026 (`97b856a`) sans revue indépendante, sur 
 - Terminées : T07 (import CSV, sur hypothèse de format) et T12 (tests de garanties).
 - En attente d’une action humaine :
   - T08 : confirmer le format CSV sur un export réel, avec `.test-tmp/csv_structure.py` ;
-  - T11 : vérifier les capacités officielles de Proton Free ;
+  - ~~T11 : vérifier les capacités officielles de Proton Free~~ : fait (`docs/PROTON_FEASIBILITY.md`), en revue ;
   - ~~décider d’une levée manuelle des désinscriptions (écart R06)~~ : ajoutée (PR #18).
 - T09 : construite sur une hypothèse (boîte de dépôt, confirmation humaine obligatoire), à confirmer avec T08.
 - T13 (tableau de bord des imports) : fusionnée (PR #22).
 - T10 (faisabilité MCP locale) : fusionnée (PR #24). Décisions humaines en attente : IA distante (R13), maintien du prototype, jeton local pour les points d’accès de données.
-- Bloquée : T14, en attente de T08 et T11, et des décisions de l’étude T10.
+- Bloquée : T14, en attente de T08, et des décisions des études T10 et T11.
 
 ## R06 · Levée manuelle des désinscriptions
 
@@ -223,3 +223,15 @@ Actions utilisateur requises après cette fusion :
 - créer `~/ContactFlow-inbox` (`mkdir -m 755 ~/ContactFlow-inbox`) ;
 - déplacer l’export réel hors de `data/` ;
 - redémarrer l’application pour monter le nouvel emplacement.
+
+## T11 · Vérification Proton Mail Free
+
+Décision humaine (29 novembre 2026) : T11 est attribuée à Claude Code. Vérification sur les pages d’aide officielles de Proton, sans date de mise à jour affichée, donc à revérifier avant toute décision.
+- Constats pour l’offre Free : ni Bridge, ni jetons SMTP (réservés aux offres payantes avec domaine personnalisé), ni API publique d’envoi documentée.
+- Limites de l’offre Free : 50 envois par heure et 150 par jour ; chaque destinataire (À, Cc, Cci) compte ; limites possiblement plus basses pour un compte récent ; blocage possible jusqu’à 48 heures.
+- Conclusion : le flux manuel est conservé, comme l’exigent `AGENTS.md`, R08 et R17.
+- Modification : la note sur la limite de destinataires rappelle ces plafonds, en français et en anglais. La limite par défaut, 50, correspond déjà au plafond horaire.
+
+Décision humaine possible : abaisser de 500 à 50 le plafond accepté par le serveur.
+
+Non vérifié : comportement réel d’un compte Proton (aucun accès à un compte, à juste titre). Résultats locaux : 116 tests Python (dont le test de couverture des traductions) et build Angular réussis.
