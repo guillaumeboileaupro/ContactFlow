@@ -26,7 +26,7 @@ Preserve V1 functionality and finish T06 before starting V2. Scope: neutral admi
 | T08 | Document authorized export workflow and assess supported read-only retrieval options; use synthetic files for development | TBD | User walkthrough |
 | T09 | Local scheduled validation/import of approved files; retry, idempotency, aggregate logs (Claude Code, reassigned by the user; inbox hypothesis with mandatory human confirmation, pending T08) | 15-25 min | T07, T08 |
 | T10 | Local MCP feasibility: aggregate import status and health only, authentication and least privilege; no contact disclosure or send tools (Claude Code, reassigned by the user; study in docs/MCP_FEASIBILITY.md) | 20-40 min | T09 |
-| T11 | Verify official Proton Free integration capabilities and constraints; preserve manual workflow if unsupported | TBD | Provider verification |
+| T11 | Verify official Proton Free integration capabilities and constraints; preserve manual workflow if unsupported (Claude Code, reassigned by the user; done in docs/PROTON_FEASIBILITY.md) | TBD | Provider verification |
 | T12 | Preserve manual confirmation and history; test opt-outs and duplicate prevention (Claude Code, reassigned by the user) | 25-40 min | T07 |
 | T13 | Dashboard for import status, aggregate errors and last successful synchronization (Claude Code, reassigned by the user) | 20-30 min | T09 |
 | T14 | Targeted regression, security and documentation checks | 20-30 min | T07-T13 |

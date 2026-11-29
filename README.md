@@ -93,3 +93,7 @@ Elle se met à jour après chaque import, analyse, restauration ou suppression. 
 ## Serveur MCP local (prototype T10)
 
 `tools/mcp_status.py` permet à un client MCP lancé localement de consulter la santé de l’application et l’état agrégé des imports, sans aucune donnée de contact ni outil d’envoi. L’étude de faisabilité, les risques et les décisions requises sont décrits dans [docs/MCP_FEASIBILITY.md](docs/MCP_FEASIBILITY.md). L’usage avec un client d’IA distant n’est pas autorisé par défaut (R13).
+
+## Proton Mail Free
+
+L’offre Free n’offre ni Bridge, ni jetons SMTP, ni API d’envoi : l’envoi reste manuel dans le webmail, comme l’exigent les règles du projet. Elle limite l’envoi à 50 e-mails par heure et 150 par jour, chaque destinataire en Cci comptant pour un envoi. Voir [docs/PROTON_FEASIBILITY.md](docs/PROTON_FEASIBILITY.md), vérifié le 29 novembre 2026.
