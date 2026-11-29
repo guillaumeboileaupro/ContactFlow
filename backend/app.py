@@ -12,6 +12,7 @@ from starlette.staticfiles import StaticFiles
 
 from backend.contacts_api import contacts_router
 from backend.import_api import import_router
+from backend.import_status import import_status_router
 from backend.imports import migrate
 from backend.inbox import Inbox, inbox_router
 from backend.maintenance_api import maintenance_router
@@ -83,6 +84,7 @@ def create_app(
         return JSONResponse({"status": "ok"})
 
     app.include_router(import_router(storage))
+    app.include_router(import_status_router(storage, inbox))
     app.include_router(contacts_router(storage))
     app.include_router(mail_router(storage))
     app.include_router(maintenance_router(storage))

@@ -36,6 +36,22 @@ function isInboxFile(value: unknown): value is InboxFile {
     && ['rows', 'errors', 'warnings'].every(field => Number.isInteger(item[field])) && (item['imported_at'] === null || typeof item['imported_at'] === 'string');
 }
 
+interface LastImport { at: string; kind: string; source: string; rows: number; }
+interface InboxStatus { scanned_at: string | null; folder_error: boolean; files: number; by_status: Record<'valid' | 'invalid' | 'unreadable' | 'too_large', number>; row_errors: number; awaiting_confirmation: number; already_imported: number; }
+interface ImportStatus { storage: 'ok' | 'unavailable'; imports: { total: number; upload: number; inbox: number } | null; last_import: LastImport | null; last_inbox_import: LastImport | null; inbox: InboxStatus | null; }
+
+function isRecord(value: unknown): value is Record<string, unknown> { return typeof value === 'object' && value !== null; }
+function isLastImport(value: unknown): value is LastImport | null {
+  return value === null || (isRecord(value) && typeof value['at'] === 'string' && typeof value['source'] === 'string' && Number.isInteger(value['rows']));
+}
+function isImportStatus(value: unknown): value is ImportStatus {
+  if (!isRecord(value) || (value['storage'] !== 'ok' && value['storage'] !== 'unavailable')) return false;
+  const imports = value['imports']; const inbox = value['inbox'];
+  const importsOk = imports === null || (isRecord(imports) && ['total', 'upload', 'inbox'].every(k => Number.isInteger(imports[k])));
+  const inboxOk = inbox === null || (isRecord(inbox) && isRecord(inbox['by_status']) && ['files', 'row_errors', 'awaiting_confirmation', 'already_imported'].every(k => Number.isInteger(inbox[k])));
+  return importsOk && inboxOk && isLastImport(value['last_import']) && isLastImport(value['last_inbox_import']);
+}
+
 interface PreparedMessage { bcc: string; subject: string; body: string; token: string; }
 
 function isPrepared(value: unknown): value is PreparedMessage {
@@ -105,6 +121,19 @@ function isContact(value: unknown): value is Contact {
         @if (dataError(); as notice) { <p role="alert" class="error">{{ show(notice) }}</p> }
         @if (dataMessage(); as notice) { <p role="status">{{ show(notice) }}</p> }
       </section>
+      @if (importStatus(); as status) { <section class="import-panel" aria-labelledby="status-title"><p class="eyebrow">{{ t('statusEyebrow') }}</p><h2 id="status-title">{{ t('statusTitle') }}</h2>
+        @if (status.storage === 'unavailable') { <p role="alert" class="error">{{ t('statusStorage') }}</p> }
+        <dl class="status-grid">
+          <div><dt>{{ t('statusLastImport') }}</dt><dd>{{ status.last_import ? t('statusImportLine', {date: when(status.last_import.at), source: sourceLabel(status.last_import.source), rows: status.last_import.rows}) : t('statusNever') }}</dd></div>
+          <div><dt>{{ t('statusLastSync') }}</dt><dd>{{ status.last_inbox_import ? t('statusSyncLine', {date: when(status.last_inbox_import.at), rows: status.last_inbox_import.rows}) : t('statusNever') }}</dd></div>
+          @if (status.imports; as imports) { <div><dt>{{ t('statusImports') }}</dt><dd>{{ t('statusImportsLine', {total: imports.total, upload: imports.upload, inbox: imports.inbox}) }}</dd></div> }
+          @if (status.inbox; as box) {
+            <div><dt>{{ t('statusInbox') }}</dt><dd>{{ t('statusInboxLine', {files: box.files, waiting: box.awaiting_confirmation, invalid: box.by_status.invalid, unreadable: box.by_status.unreadable, large: box.by_status.too_large}) }}</dd></div>
+            <div><dt>{{ t('statusRowErrors') }}</dt><dd>{{ box.row_errors }}</dd></div>
+            <div><dt>{{ t('statusLastScan') }}</dt><dd>{{ box.scanned_at ? when(box.scanned_at) : t('statusNever') }}@if (box.folder_error) { · {{ t('statusFolderError') }} }</dd></div>
+          }
+        </dl>
+      </section> }
       <section [attr.aria-label]="t('statistics')" class="stats">
         <article><span>{{ t('statContacts') }}</span><strong>{{ contacts().length }}</strong></article>
         <article><span>{{ t('statAllowed') }}</span><strong>{{ allowedCount }}</strong></article>
@@ -146,7 +175,7 @@ function isContact(value: unknown): value is Contact {
     main{max-width:1248px;margin:auto;padding:40px 24px 70px}main:focus{outline:none}.overview,.panel-heading{display:flex;align-items:end;justify-content:space-between;gap:20px}.eyebrow{font-size:11px;letter-spacing:.12em;font-weight:700;color:var(--accent);margin:0 0 8px}h1{font-size:32px;letter-spacing:-.03em;margin:0}h2{font-size:20px;margin:0}.overview p:not(.eyebrow){color:var(--muted);margin:8px 0 0}
     .secondary{background:var(--surface);border:1px solid var(--field-border);border-radius:7px;padding:10px 16px;color:var(--link);font-weight:600;cursor:pointer;min-height:40px}.primary{background:var(--primary);color:var(--on-primary);border:1px solid var(--primary);border-radius:7px;padding:10px 16px;font-weight:600;cursor:pointer;min-height:40px}button:disabled{opacity:.5;cursor:not-allowed}
     .import-panel{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:22px;margin:24px 0 0}.import-panel p:not(.eyebrow){font-size:13px;color:var(--muted)}.import-controls{display:flex;flex-wrap:wrap;align-items:end;gap:12px}.import-controls label{max-width:360px}.import-panel .import-controls+.import-controls{margin-top:12px}
-    .preview{margin-top:18px}.preview ul{max-height:180px;overflow:auto;font-size:13px}.warning{border-left:4px solid var(--warning-border);background:var(--warning-bg);color:var(--warning-text);padding:8px 12px;border-radius:4px;margin:10px 0}.warning p{margin:0;font-weight:600}.warning ul{margin:6px 0 0}.checkbox-label{display:flex;align-items:center;gap:8px;max-width:360px}.checkbox-label input{flex:none}.mail-preview pre{white-space:pre-wrap;background:var(--surface-2);padding:14px;border-radius:6px;font:inherit}.mail-actions{display:flex;flex-wrap:wrap;gap:8px}.danger{color:var(--error);border-color:var(--danger-border)}.link{background:none;border:0;padding:4px 0;margin-left:8px;color:var(--link);text-decoration:underline;font:inherit;font-size:12px;cursor:pointer;min-height:24px}.inbox{border-top:1px solid var(--border);margin-top:16px;padding-top:12px}.inbox h3{margin:0;font-size:15px}.inbox ul{font-size:13px;padding-left:18px}.inbox li{margin:4px 0}.lift-panel{border:1px solid var(--field-border);border-radius:8px;padding:16px;margin:0 0 16px;background:var(--surface-2)}.lift-panel h3{margin:0 0 6px;font-size:16px}.lift-panel h3:focus{outline:3px solid var(--focus);outline-offset:2px}.lift-panel p{font-size:13px;color:var(--muted)}
+    .preview{margin-top:18px}.preview ul{max-height:180px;overflow:auto;font-size:13px}.warning{border-left:4px solid var(--warning-border);background:var(--warning-bg);color:var(--warning-text);padding:8px 12px;border-radius:4px;margin:10px 0}.warning p{margin:0;font-weight:600}.warning ul{margin:6px 0 0}.checkbox-label{display:flex;align-items:center;gap:8px;max-width:360px}.checkbox-label input{flex:none}.mail-preview pre{white-space:pre-wrap;background:var(--surface-2);padding:14px;border-radius:6px;font:inherit}.mail-actions{display:flex;flex-wrap:wrap;gap:8px}.danger{color:var(--error);border-color:var(--danger-border)}.link{background:none;border:0;padding:4px 0;margin-left:8px;color:var(--link);text-decoration:underline;font:inherit;font-size:12px;cursor:pointer;min-height:24px}.status-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:12px 0 0}.status-grid div{background:var(--surface-2);border-radius:6px;padding:10px 12px}.status-grid dt{font-size:12px;color:var(--muted)}.status-grid dd{margin:4px 0 0;font-weight:600}.inbox{border-top:1px solid var(--border);margin-top:16px;padding-top:12px}.inbox h3{margin:0;font-size:15px}.inbox ul{font-size:13px;padding-left:18px}.inbox li{margin:4px 0}.lift-panel{border:1px solid var(--field-border);border-radius:8px;padding:16px;margin:0 0 16px;background:var(--surface-2)}.lift-panel h3{margin:0 0 6px;font-size:16px}.lift-panel h3:focus{outline:3px solid var(--focus);outline-offset:2px}.lift-panel p{font-size:13px;color:var(--muted)}
     .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:28px 0}.stats article{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:20px;display:grid;gap:12px}.stats span,.panel-heading span{font-size:13px;color:var(--muted)}.stats strong{font-size:28px;font-weight:650}.stats strong.date{font-size:18px}
     .panel{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:24px}.filters{display:grid;grid-template-columns:2fr 1.3fr 1.1fr 1fr 1fr;gap:12px;margin:24px 0}label{display:grid;gap:7px;font-size:12px;font-weight:650}
     input,select{width:100%;min-height:40px;border:1px solid var(--field-border);border-radius:6px;padding:8px;background:var(--surface);color:var(--text);font:inherit}input[type=checkbox]{width:20px;min-height:20px;accent-color:var(--primary)}input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
@@ -169,7 +198,7 @@ class ContactFlowApp {
   readonly liftTarget = signal<Contact | null>(null); readonly liftReason = signal<LiftReason>('consent_verified'); readonly liftConfirm = signal(false);
   readonly liftError = signal<Notice | null>(null); readonly liftMessage = signal<Notice | null>(null);
   readonly importErrors = signal<Notice[]>([]); readonly previewToken = signal(''); readonly previewRows = signal<PreviewRow[]>([]); readonly previewWarnings = signal<Notice[]>([]);
-  readonly inboxAvailable = signal(false); readonly inboxFiles = signal<InboxFile[]>([]); readonly inboxName = signal(''); readonly inboxError = signal<Notice | null>(null);
+  readonly inboxAvailable = signal(false); readonly inboxFiles = signal<InboxFile[]>([]); readonly inboxName = signal(''); readonly inboxError = signal<Notice | null>(null); readonly importStatus = signal<ImportStatus | null>(null);
   readonly lang = signal<Lang>(this.initialLang()); readonly theme = signal<Theme>(this.initialTheme());
   constructor() {
     effect(() => { document.documentElement.lang = this.lang(); });
@@ -190,7 +219,7 @@ class ContactFlowApp {
       if (typeof data !== 'object' || data === null || !('contacts' in data) || !Array.isArray(data.contacts) || !data.contacts.every(isContact)) throw new Error('invalid response');
       this.contacts.set(data.contacts); this.selected.set(new Set()); this.prepared.set(null);
     } catch { this.error.set({key: 'loadError'}); }
-    finally { this.loading.set(false); }
+    finally { this.loading.set(false); void this.loadStatus(); }
   }
   chooseFile(event: Event): void {
     this.file.set(event.target instanceof HTMLInputElement ? event.target.files?.item(0) ?? null : null);
@@ -256,7 +285,17 @@ class ContactFlowApp {
       this.inboxAvailable.set(true); this.inboxFiles.set(value.files);
       this.inboxError.set('error' in value && typeof value.error === 'string' && value.error ? {server: value.error} : null);
     } catch { this.inboxError.set({key: 'inboxLoadError'}); }
+    void this.loadStatus();
   }
+  async loadStatus(): Promise<void> {
+    try {
+      const response = await fetch('/api/import/status', {cache: 'no-store'});
+      const value: unknown = await response.json();
+      this.importStatus.set(response.ok && isImportStatus(value) ? value : null);
+    } catch { this.importStatus.set(null); }
+  }
+  when(iso: string): string { const date = new Date(iso); return Number.isNaN(date.getTime()) ? iso : date.toLocaleString(this.lang() === 'fr' ? 'fr-FR' : 'en-GB'); }
+  sourceLabel(source: string): string { return this.t(source === 'inbox' ? 'statusSourceInbox' : 'statusSourceUpload'); }
   inboxStatus(item: InboxFile): string {
     const key: MessageKey = item.status === 'valid' ? 'inboxValid' : item.status === 'invalid' ? 'inboxInvalid' : item.status === 'unreadable' ? 'inboxUnreadable' : 'inboxTooLarge';
     return this.t(key, {rows: item.rows, errors: item.errors});

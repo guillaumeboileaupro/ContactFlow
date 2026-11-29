@@ -84,7 +84,7 @@ Résultats locaux : 42 tests Python, Ruff, Bandit, build Angular, étape Docker 
 | T10 | Codex | Unblocked (T09 merged), not started |
 | T11 | Codex | Feasibility pending |
 | T12 | Claude Code | Fusionnée sans revue indépendante (autorisation humaine explicite) · [#16](https://github.com/guillaumeboileaupro/ContactFlow/pull/16) |
-| T13 | Codex | Unblocked (T09 merged), not started |
+| T13 | Claude Code | En revue |
 | T14 | Codex | Blocked T07-T13 |
 
 ## Correctif · colonnes supplémentaires ignorées
@@ -156,3 +156,15 @@ Décision humaine (29 novembre 2026) : T09 est attribuée à Claude Code et cons
 - Liste des fichiers : 50 au plus, liens symboliques et fichiers cachés ignorés.
 
 Résultats locaux : 100 tests Python, dont 9 pour la boîte de dépôt. Les échecs de lecture sont simulés, car les tests Docker tournent en root, ce qui rend `chmod` inopérant. Deux mutations volontaires (contrôle de fichier inchangé retiré, idempotence retirée) font chacune échouer un test. Ruff, Bandit (sans exception), build Angular, étape Docker `test` et smoke Compose réussis. Dans le conteneur : CSV synthétique détecté valide, écriture refusée (« Read-only file system »), journal agrégé visible. Non vérifié : parcours dans un navigateur (M13c) et procédure d’export réelle (T08). Temps mesuré : 8 min 34 s jusqu’aux vérifications Docker, hors documentation et CI. PR #20 fusionnée le 29 novembre 2026 (`c2c9fa2`) sans revue indépendante, sur autorisation humaine explicite ; CI verte sur `dafb000`, avec 100 tests.
+
+## T13 · Vérifications locales
+
+Décision humaine (29 novembre 2026) : T13 est attribuée à Claude Code. `GET /api/import/status` renvoie uniquement des agrégats :
+- disponibilité du stockage ;
+- nombre d’imports par source ;
+- dernier import réussi et dernière synchronisation depuis la boîte de dépôt (date UTC avec décalage, format, source, nombre de lignes) ;
+- pour la boîte : date de la dernière analyse, erreur de dossier, fichiers par état, erreurs de lignes, fichiers à confirmer et déjà importés.
+
+Aucun nom de fichier, aucune empreinte, aucune valeur de contact. L’interface ajoute la section « État des imports », traduite et mise à jour après chaque opération.
+
+Résultats locaux : 103 tests Python, dont 3 nouveaux. Une mutation volontaire (noms de fichiers ajoutés à la réponse) fait échouer le test de confidentialité. Ruff, Bandit et build Angular réussis. Non vérifié : parcours dans un navigateur (M13d). Temps mesuré : 2 min 38 s jusqu’aux tests, hors documentation et CI.
