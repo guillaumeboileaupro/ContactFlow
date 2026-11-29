@@ -60,7 +60,7 @@ La PR #9 a été fusionnée le 28 novembre 2026 (`a0d4a3e`) sans revue indépend
 
 Les tâches T01 à T06 sont fusionnées. Restent ouverts :
 - la [checklist de recette manuelle](docs/MANUAL_TESTS.md), non exécutée : aucun parcours n’a été vérifié dans un navigateur réel ;
-- une revue indépendante a posteriori des PR #8, #9, #11, #13, #15, #16, #18, #20 et #22, fusionnées sans revue ;
+- une revue indépendante a posteriori des PR #8, #9, #11, #13, #15, #16, #18, #20, #22 et #24, fusionnées sans revue ;
 - l’import du fichier de référence comportant une colonne supplémentaire, à vérifier par l’utilisateur ;
 - la vérification dans un navigateur des lignes M07 et M07b de la checklist, ajoutées avec le correctif P3.
 
@@ -81,7 +81,7 @@ Résultats locaux : 42 tests Python, Ruff, Bandit, build Angular, étape Docker 
 | T07 | Claude Code | Fusionnée sans revue indépendante (autorisation humaine explicite) · [#15](https://github.com/guillaumeboileaupro/ContactFlow/pull/15) |
 | T08 | Codex | Awaiting export walkthrough |
 | T09 | Claude Code | Fusionnée sans revue indépendante (autorisation humaine explicite) · [#20](https://github.com/guillaumeboileaupro/ContactFlow/pull/20) |
-| T10 | Claude Code | En revue |
+| T10 | Claude Code | Fusionnée sans revue indépendante (autorisation humaine explicite) · [#24](https://github.com/guillaumeboileaupro/ContactFlow/pull/24) |
 | T11 | Codex | Feasibility pending |
 | T12 | Claude Code | Fusionnée sans revue indépendante (autorisation humaine explicite) · [#16](https://github.com/guillaumeboileaupro/ContactFlow/pull/16) |
 | T13 | Claude Code | Fusionnée sans revue indépendante (autorisation humaine explicite) · [#22](https://github.com/guillaumeboileaupro/ContactFlow/pull/22) |
@@ -139,7 +139,7 @@ PR #16 fusionnée le 28 novembre 2026 (`97b856a`) sans revue indépendante, sur 
   - ~~décider d’une levée manuelle des désinscriptions (écart R06)~~ : ajoutée (PR #18).
 - T09 : construite sur une hypothèse (boîte de dépôt, confirmation humaine obligatoire), à confirmer avec T08.
 - T13 (tableau de bord des imports) : fusionnée (PR #22).
-- Débloquée : T10 (faisabilité MCP locale), qui peut s’appuyer sur `GET /api/import/status`.
+- T10 (faisabilité MCP locale) : fusionnée (PR #24). Décisions humaines en attente : IA distante (R13), maintien du prototype, jeton local pour les points d’accès de données.
 - Bloquée : T14, en attente de T08 et T11, et des décisions de l’étude T10.
 
 ## R06 · Levée manuelle des désinscriptions
@@ -187,4 +187,4 @@ Décisions humaines requises :
 - adoption du prototype comme outil maintenu ;
 - jeton local pour les points d’accès de données.
 
-Temps mesuré : 2 min 26 s jusqu’aux tests, hors étude et CI.
+Temps mesuré : 2 min 26 s jusqu’aux tests, hors étude et CI. PR #24 fusionnée le 29 novembre 2026 (`4de8b28`) sans revue indépendante, sur autorisation humaine explicite ; CI verte sur `08975ef`, avec 112 tests.
