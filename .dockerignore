@@ -22,6 +22,8 @@
 !backend/manual_mail.py
 !backend/retention.py
 !backend/secure_storage.py
+!tools/
+!tools/mcp_status.py
 !pyproject.toml
 !uv.lock
 !tests/
@@ -32,6 +34,7 @@
 !tests/test_history_guarantees.py
 !tests/test_maintenance.py
 !tests/test_manual_mail.py
+!tests/test_mcp_status.py
 !tests/test_opt_out_lift.py
 !tests/test_import_extra_columns.py
 !tests/test_import_status.py

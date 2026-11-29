@@ -45,3 +45,7 @@ Files are dropped by hand in a local inbox folder (`./inbox`, mounted read-only 
 ## Import status (T13)
 
 `GET /api/import/status` returns aggregates only: storage availability, the number of recorded imports by source, the last successful import and the last inbox import (date in UTC with offset, format, source, row count), and for the inbox the date of the last scan, a folder error flag, file counts by status, pending row errors, files awaiting confirmation and files already imported. It never returns a file name, a digest or a contact value, so it can back a future local read-only status tool (T10).
+
+## Local MCP status server · prototype (T10)
+
+`tools/mcp_status.py` is an optional, dependency-free MCP server over stdio. It exposes two argument-less, read-only tools (`contactflow_health`, `contactflow_import_status`), calls only `GET /health` and `GET /api/import/status` on a loopback address, and rebuilds every answer from an explicit allowlist, so no contact value, file name or digest can pass through. It opens no network port and has no tool to list contacts, import or send. Its use with a remote AI client requires an explicit human decision (R13); see `docs/MCP_FEASIBILITY.md`.

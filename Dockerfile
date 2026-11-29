@@ -18,10 +18,11 @@ COPY pyproject.toml uv.lock ./
 RUN uv sync --locked
 COPY backend ./backend
 COPY tests ./tests
+COPY tools ./tools
 COPY frontend/src/i18n.ts frontend/src/main.ts ./frontend/src/
 RUN uv run --locked python -m pytest -q \
-    && uv run --locked ruff check backend tests \
-    && uv run --locked bandit -q -r backend
+    && uv run --locked ruff check backend tests tools \
+    && uv run --locked bandit -q -r backend tools
 
 FROM python-base AS dependencies
 COPY --from=uv /uv /usr/local/bin/uv

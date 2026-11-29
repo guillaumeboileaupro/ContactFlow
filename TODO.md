@@ -81,7 +81,7 @@ Résultats locaux : 42 tests Python, Ruff, Bandit, build Angular, étape Docker 
 | T07 | Claude Code | Fusionnée sans revue indépendante (autorisation humaine explicite) · [#15](https://github.com/guillaumeboileaupro/ContactFlow/pull/15) |
 | T08 | Codex | Awaiting export walkthrough |
 | T09 | Claude Code | Fusionnée sans revue indépendante (autorisation humaine explicite) · [#20](https://github.com/guillaumeboileaupro/ContactFlow/pull/20) |
-| T10 | Codex | Unblocked (T09 merged), not started |
+| T10 | Claude Code | En revue |
 | T11 | Codex | Feasibility pending |
 | T12 | Claude Code | Fusionnée sans revue indépendante (autorisation humaine explicite) · [#16](https://github.com/guillaumeboileaupro/ContactFlow/pull/16) |
 | T13 | Claude Code | Fusionnée sans revue indépendante (autorisation humaine explicite) · [#22](https://github.com/guillaumeboileaupro/ContactFlow/pull/22) |
@@ -140,7 +140,7 @@ PR #16 fusionnée le 28 novembre 2026 (`97b856a`) sans revue indépendante, sur 
 - T09 : construite sur une hypothèse (boîte de dépôt, confirmation humaine obligatoire), à confirmer avec T08.
 - T13 (tableau de bord des imports) : fusionnée (PR #22).
 - Débloquée : T10 (faisabilité MCP locale), qui peut s’appuyer sur `GET /api/import/status`.
-- Bloquée : T14, en attente de T08, T10 et T11.
+- Bloquée : T14, en attente de T08 et T11, et des décisions de l’étude T10.
 
 ## R06 · Levée manuelle des désinscriptions
 
@@ -169,3 +169,22 @@ Décision humaine (29 novembre 2026) : T13 est attribuée à Claude Code. `GET /
 Aucun nom de fichier, aucune empreinte, aucune valeur de contact. L’interface ajoute la section « État des imports », traduite et mise à jour après chaque opération.
 
 Résultats locaux : 103 tests Python, dont 3 nouveaux. Une mutation volontaire (noms de fichiers ajoutés à la réponse) fait échouer le test de confidentialité. Ruff, Bandit et build Angular réussis. Non vérifié : parcours dans un navigateur (M13d). Temps mesuré : 2 min 38 s jusqu’aux tests, hors documentation et CI. PR #22 fusionnée le 29 novembre 2026 (`d82edb1`) sans revue indépendante, sur autorisation humaine explicite ; CI verte sur `79d024a`, avec 103 tests.
+
+## T10 · Vérifications locales
+
+Décision humaine (29 novembre 2026) : T10 est attribuée à Claude Code. Conclusion : c’est faisable dans le périmètre (voir `docs/MCP_FEASIBILITY.md`). Prototype `tools/mcp_status.py` : bibliothèque standard seulement, transport stdio (aucun port), deux outils sans argument en lecture seule, adresse loopback imposée, réponse reconstruite à partir d’une liste fermée. Aucun outil de liste de contacts, d’import ni d’envoi.
+
+Résultats locaux :
+- 112 tests Python, dont 9 MCP : API réelle, liste fermée, erreurs de protocole, refus d’une adresse distante, transport stdio de bout en bout.
+- Une mutation volontaire (réponse brute) fait échouer le test de confidentialité.
+- Ruff, Bandit sans exception (`urlopen` remplacé par `http.client`) et étape Docker `test` réussis ; Ruff et Bandit couvrent désormais `tools/`.
+- L’exemple documenté fonctionne contre l’application en conteneur.
+
+Non vérifié : un client MCP réel (M15). Les révisions du protocole ont été reprises de mémoire.
+
+Décisions humaines requises :
+- usage avec une IA distante (R13) ;
+- adoption du prototype comme outil maintenu ;
+- jeton local pour les points d’accès de données.
+
+Temps mesuré : 2 min 26 s jusqu’aux tests, hors étude et CI.
