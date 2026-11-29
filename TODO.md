@@ -60,7 +60,7 @@ La PR #9 a été fusionnée le 28 novembre 2026 (`a0d4a3e`) sans revue indépend
 
 Les tâches T01 à T06 sont fusionnées. Restent ouverts :
 - la [checklist de recette manuelle](docs/MANUAL_TESTS.md), non exécutée : aucun parcours n’a été vérifié dans un navigateur réel ;
-- une revue indépendante a posteriori des PR #8, #9, #11, #13, #15, #16, #18, #20, #22, #24, #26 et #28, fusionnées sans revue ;
+- une revue indépendante a posteriori des PR #8, #9, #11, #13, #15, #16, #18, #20, #22, #24, #26, #28 et #30, fusionnées sans revue ;
 - l’import du fichier de référence comportant une colonne supplémentaire, à vérifier par l’utilisateur ;
 - la vérification dans un navigateur des lignes M07 et M07b de la checklist, ajoutées avec le correctif P3.
 
@@ -232,6 +232,6 @@ Décision humaine (29 novembre 2026) : T11 est attribuée à Claude Code. Vérif
 - Conclusion : le flux manuel est conservé, comme l’exigent `AGENTS.md`, R08 et R17.
 - Modification : la note sur la limite de destinataires rappelle ces plafonds, en français et en anglais. La limite par défaut, 50, correspond déjà au plafond horaire.
 
-Décision humaine (29 novembre 2026) : le plafond du serveur passe de 500 à 50 destinataires (`MAX_RECIPIENTS`) et le champ de l’interface est borné de 1 à 50. Test de régression `test_recipient_cap_matches_proton_free_hourly_limit` : 50 destinataires acceptés, 51 refusés.
+Décision humaine (29 novembre 2026) : le plafond du serveur passe de 500 à 50 destinataires (`MAX_RECIPIENTS`) et le champ de l’interface est borné de 1 à 50. Test de régression `test_recipient_cap_matches_proton_free_hourly_limit` : 50 destinataires acceptés, 51 refusés. PR #30 fusionnée le 29 novembre 2026 (`c7b6d28`) sans revue indépendante, sur autorisation humaine explicite ; CI verte sur `904aa3d`, avec 117 tests.
 
 Non vérifié : comportement réel d’un compte Proton (aucun accès à un compte, à juste titre). Résultats locaux : 116 tests Python (dont le test de couverture des traductions) et build Angular réussis. PR #28 fusionnée le 29 novembre 2026 (`1b47c8a`) sans revue indépendante, sur autorisation humaine explicite ; CI verte sur `57f77ec`.
