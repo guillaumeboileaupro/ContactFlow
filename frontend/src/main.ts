@@ -2,6 +2,8 @@ import { Component, effect, signal } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
 import { isLang, isTheme, Lang, MessageKey, Theme, translate, translateServer } from './i18n';
 
+type LiftReason = 'consent_verified' | 'import_error';
+
 /** A message shown to the user, kept untranslated so it follows language changes. */
 type Notice = { key: MessageKey; params?: Record<string, string | number> } | { server: string };
 
@@ -34,7 +36,7 @@ function isPrepared(value: unknown): value is PreparedMessage {
 }
 
 interface Contact {
-  id: number; eligible: number; welcomed: number; welcomed_at: string | null; statut: string; pseudo: string; nom: string;
+  id: number; eligible: number; opted_out: number; opt_out_lifted_at: string | null; welcomed: number; welcomed_at: string | null; statut: string; pseudo: string; nom: string;
   prenom: string; email: string; telephone: string; adresse: string; registered_at: string; registered_date: string;
 }
 
@@ -42,7 +44,7 @@ function isContact(value: unknown): value is Contact {
   if (typeof value !== 'object' || value === null) return false;
   const item: Record<string, unknown> = Object.fromEntries(Object.entries(value));
   const fields = ['statut', 'pseudo', 'nom', 'prenom', 'email', 'telephone', 'adresse', 'registered_at', 'registered_date'];
-  return Number.isInteger(item['id']) && (item['eligible'] === 0 || item['eligible'] === 1) && (item['welcomed'] === 0 || item['welcomed'] === 1) && (item['welcomed_at'] === null || typeof item['welcomed_at'] === 'string')
+  return Number.isInteger(item['id']) && (item['eligible'] === 0 || item['eligible'] === 1) && (item['welcomed'] === 0 || item['welcomed'] === 1) && (item['opted_out'] === 0 || item['opted_out'] === 1) && (item['opt_out_lifted_at'] === null || typeof item['opt_out_lifted_at'] === 'string') && (item['welcomed_at'] === null || typeof item['welcomed_at'] === 'string')
     && fields.every(field => typeof item[field] === 'string');
 }
 
@@ -109,11 +111,14 @@ function isContact(value: unknown): value is Contact {
           <label>{{ t('until') }}<input type="date" [value]="until()" (input)="setUntil($event)"></label>
         </div>
         @if (from() && until() && from() > until()) { <p role="alert" class="error">{{ t('dateOrder') }}</p> }
+        @if (liftTarget(); as target) { <section class="lift-panel" aria-labelledby="lift-title" (keydown.escape)="cancelLift()"><h3 id="lift-title" tabindex="-1">{{ t('liftTitle', {email: target.email}) }}</h3><p>{{ t('liftIntro') }}</p><div class="import-controls"><label>{{ t('liftReason') }}<select [value]="liftReason()" [disabled]="dataBusy()" (change)="setLiftReason($event)"><option value="consent_verified">{{ t('reasonConsent') }}</option><option value="import_error">{{ t('reasonImport') }}</option></select></label><label class="checkbox-label"><input type="checkbox" [checked]="liftConfirm()" [disabled]="dataBusy()" (change)="setLiftConfirm($event)"> {{ t('liftConfirm') }}</label></div><div class="mail-actions"><button type="button" class="primary" [disabled]="!liftConfirm() || dataBusy()" (click)="confirmLift()">{{ t('liftSubmit') }}</button><button type="button" class="secondary" [disabled]="dataBusy()" (click)="cancelLift()">{{ t('cancel') }}</button></div></section> }
+        @if (liftError(); as notice) { <p role="alert" class="error">{{ show(notice) }}</p> }
+        @if (liftMessage(); as notice) { <p role="status">{{ show(notice) }}</p> }
         <div class="table-wrap" [attr.aria-busy]="loading()"><table><caption class="sr-only">{{ t('tableCaption') }}</caption><thead><tr><th scope="col">{{ t('colSelect') }}</th><th scope="col">{{ t('colContact') }}</th><th scope="col">{{ t('colStatus') }}</th><th scope="col">{{ t('colRegistered') }}</th><th scope="col">{{ t('colConsent') }}</th><th scope="col">{{ t('colWelcome') }}</th></tr></thead><tbody>
           @for (contact of filtered; track contact.id) {
             <tr><td><input type="checkbox" [checked]="selected().has(contact.id)" [disabled]="mailBusy()" (change)="toggle(contact.id, $event)" [attr.aria-label]="t('selectContact', {email: contact.email})"></td>
               <td><strong>{{ fullName(contact) }}</strong><span class="detail">{{ contact.email }}</span>@if (contact.telephone) { <span class="detail">{{ contact.telephone }}</span> }</td>
-              <td>{{ contact.statut || '—' }}</td><td>{{ contact.registered_date }}</td><td><span class="badge" [class.allowed]="contact.eligible === 1">{{ contact.eligible === 1 ? t('allowed') : t('notAllowed') }}</span></td><td>{{ contact.welcomed === 1 ? t('welcomeRecorded') : t('welcomeNone') }}@if (contact.welcomed_at) { <span class="detail">{{ t('welcomeAt', {date: contact.welcomed_at}) }}</span> }</td></tr>
+              <td>{{ contact.statut || '—' }}</td><td>{{ contact.registered_date }}</td><td><span class="badge" [class.allowed]="contact.eligible === 1">{{ contact.opted_out === 1 ? t('optedOut') : contact.eligible === 1 ? t('allowed') : t('notAllowed') }}</span>@if (contact.opted_out === 1) { <button type="button" class="link" [disabled]="dataBusy()" (click)="startLift(contact)" [attr.aria-label]="t('liftFor', {email: contact.email})">{{ t('lift') }}</button> } @else if (contact.opt_out_lifted_at) { <span class="detail">{{ t('liftedAt', {date: contact.opt_out_lifted_at}) }}</span> }</td><td>{{ contact.welcomed === 1 ? t('welcomeRecorded') : t('welcomeNone') }}@if (contact.welcomed_at) { <span class="detail">{{ t('welcomeAt', {date: contact.welcomed_at}) }}</span> }</td></tr>
           } @empty { <tr><td colspan="6" class="empty">{{ loading() ? t('loading') : t('noMatch') }}</td></tr> }
         </tbody></table></div>
       </section>
@@ -131,7 +136,7 @@ function isContact(value: unknown): value is Contact {
     main{max-width:1248px;margin:auto;padding:40px 24px 70px}main:focus{outline:none}.overview,.panel-heading{display:flex;align-items:end;justify-content:space-between;gap:20px}.eyebrow{font-size:11px;letter-spacing:.12em;font-weight:700;color:var(--accent);margin:0 0 8px}h1{font-size:32px;letter-spacing:-.03em;margin:0}h2{font-size:20px;margin:0}.overview p:not(.eyebrow){color:var(--muted);margin:8px 0 0}
     .secondary{background:var(--surface);border:1px solid var(--field-border);border-radius:7px;padding:10px 16px;color:var(--link);font-weight:600;cursor:pointer;min-height:40px}.primary{background:var(--primary);color:var(--on-primary);border:1px solid var(--primary);border-radius:7px;padding:10px 16px;font-weight:600;cursor:pointer;min-height:40px}button:disabled{opacity:.5;cursor:not-allowed}
     .import-panel{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:22px;margin:24px 0 0}.import-panel p:not(.eyebrow){font-size:13px;color:var(--muted)}.import-controls{display:flex;flex-wrap:wrap;align-items:end;gap:12px}.import-controls label{max-width:360px}.import-panel .import-controls+.import-controls{margin-top:12px}
-    .preview{margin-top:18px}.preview ul{max-height:180px;overflow:auto;font-size:13px}.warning{border-left:4px solid var(--warning-border);background:var(--warning-bg);color:var(--warning-text);padding:8px 12px;border-radius:4px;margin:10px 0}.warning p{margin:0;font-weight:600}.warning ul{margin:6px 0 0}.checkbox-label{display:flex;align-items:center;gap:8px;max-width:360px}.checkbox-label input{flex:none}.mail-preview pre{white-space:pre-wrap;background:var(--surface-2);padding:14px;border-radius:6px;font:inherit}.mail-actions{display:flex;flex-wrap:wrap;gap:8px}.danger{color:var(--error);border-color:var(--danger-border)}
+    .preview{margin-top:18px}.preview ul{max-height:180px;overflow:auto;font-size:13px}.warning{border-left:4px solid var(--warning-border);background:var(--warning-bg);color:var(--warning-text);padding:8px 12px;border-radius:4px;margin:10px 0}.warning p{margin:0;font-weight:600}.warning ul{margin:6px 0 0}.checkbox-label{display:flex;align-items:center;gap:8px;max-width:360px}.checkbox-label input{flex:none}.mail-preview pre{white-space:pre-wrap;background:var(--surface-2);padding:14px;border-radius:6px;font:inherit}.mail-actions{display:flex;flex-wrap:wrap;gap:8px}.danger{color:var(--error);border-color:var(--danger-border)}.link{background:none;border:0;padding:4px 0;margin-left:8px;color:var(--link);text-decoration:underline;font:inherit;font-size:12px;cursor:pointer;min-height:24px}.lift-panel{border:1px solid var(--field-border);border-radius:8px;padding:16px;margin:0 0 16px;background:var(--surface-2)}.lift-panel h3{margin:0 0 6px;font-size:16px}.lift-panel h3:focus{outline:3px solid var(--focus);outline-offset:2px}.lift-panel p{font-size:13px;color:var(--muted)}
     .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:28px 0}.stats article{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:20px;display:grid;gap:12px}.stats span,.panel-heading span{font-size:13px;color:var(--muted)}.stats strong{font-size:28px;font-weight:650}.stats strong.date{font-size:18px}
     .panel{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:24px}.filters{display:grid;grid-template-columns:2fr 1.3fr 1.1fr 1fr 1fr;gap:12px;margin:24px 0}label{display:grid;gap:7px;font-size:12px;font-weight:650}
     input,select{width:100%;min-height:40px;border:1px solid var(--field-border);border-radius:6px;padding:8px;background:var(--surface);color:var(--text);font:inherit}input[type=checkbox]{width:20px;min-height:20px;accent-color:var(--primary)}input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
@@ -151,6 +156,8 @@ class ContactFlowApp {
   readonly backupPass = signal(''); readonly restorePass = signal(''); readonly backupFile = signal<File | null>(null);
   readonly restoreConfirm = signal(false); readonly deleteConfirm = signal(false); readonly dataBusy = signal(false);
   readonly dataError = signal<Notice | null>(null); readonly dataMessage = signal<Notice | null>(null);
+  readonly liftTarget = signal<Contact | null>(null); readonly liftReason = signal<LiftReason>('consent_verified'); readonly liftConfirm = signal(false);
+  readonly liftError = signal<Notice | null>(null); readonly liftMessage = signal<Notice | null>(null);
   readonly importErrors = signal<Notice[]>([]); readonly previewToken = signal(''); readonly previewRows = signal<PreviewRow[]>([]); readonly previewWarnings = signal<Notice[]>([]);
   readonly lang = signal<Lang>(this.initialLang()); readonly theme = signal<Theme>(this.initialTheme());
   constructor() {
@@ -265,6 +272,23 @@ class ContactFlowApp {
       if (!response.ok) { this.dataError.set(await this.errorOf(response, 'restoreImpossible')); return; }
       this.restorePass.set(''); this.restoreConfirm.set(false); await this.load(); this.dataMessage.set({key: 'restoreDone'});
     } catch { this.dataError.set({key: 'restoreRetry'}); }
+    finally { this.dataBusy.set(false); }
+  }
+  startLift(contact: Contact): void {
+    this.liftTarget.set(contact); this.liftReason.set('consent_verified'); this.liftConfirm.set(false); this.liftError.set(null); this.liftMessage.set(null);
+    setTimeout(() => document.getElementById('lift-title')?.focus(), 0);
+  }
+  cancelLift(): void { this.liftTarget.set(null); this.liftConfirm.set(false); }
+  setLiftReason(e: Event): void { const value = this.value(e); if (value === 'consent_verified' || value === 'import_error') this.liftReason.set(value); }
+  setLiftConfirm(e: Event): void { this.liftConfirm.set(e.target instanceof HTMLInputElement && e.target.checked); }
+  async confirmLift(): Promise<void> {
+    const target = this.liftTarget(); if (!target || !this.liftConfirm()) return;
+    this.dataBusy.set(true); this.liftError.set(null); this.liftMessage.set(null);
+    try {
+      const response = await this.postJson('/api/contacts/opt-out/lift', {id: target.id, reason: this.liftReason(), confirm: true});
+      if (!response.ok) { this.liftError.set(await this.errorOf(response, 'liftImpossible')); return; }
+      this.cancelLift(); await this.load(); this.liftMessage.set({key: 'liftDone'});
+    } catch { this.liftError.set({key: 'liftRetry'}); }
     finally { this.dataBusy.set(false); }
   }
   async deleteSelected(): Promise<void> {

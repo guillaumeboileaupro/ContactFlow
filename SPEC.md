@@ -33,3 +33,7 @@ No real CSV export has been examined yet. Until T08 confirms the format, a CSV f
 - the same per-row validation as XLSX (text values, ISO 8601 timestamp with offset, email); empty trailing fields are tolerated;
 - the same additive, transactional import: a contact absent from a file is never deleted or changed, and opt-outs persist.
 The API takes the file with the `text/csv` content type; the preview token is bound to both the content and the type.
+
+## R06 · Manual lift of a persistent opt-out
+
+An opt-out persists across imports until a human lifts it after an explicit verification. The lift applies to one contact, requires an explicit confirmation and a reason from a fixed list (`consent_verified`, `import_error`; no free text, so no sensitive data is typed in), and is recorded with its date in `opt_out_lifts`. It is fail-closed: the contact stays ineligible until a later import states a literal `Oui` for it; a later `Non` opts it out again. Restoring a backup taken before the lift brings the opt-out back, because a restore always keeps the more protective state. Deleting the contact erases its lift records.

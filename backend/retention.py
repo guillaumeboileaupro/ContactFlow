@@ -68,6 +68,7 @@ def remember_suppression(
 def erase_contact(connection: sqlite3.Connection, contact_id: int) -> None:
     for statement in (
         "DELETE FROM welcome_history WHERE contact_id = ?",
+        "DELETE FROM opt_out_lifts WHERE contact_id = ?",
         "DELETE FROM contact_history WHERE contact_id = ?",
         "DELETE FROM contacts WHERE id = ?",
     ):
