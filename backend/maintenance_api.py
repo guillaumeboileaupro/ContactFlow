@@ -91,7 +91,6 @@ def maintenance_router(storage: SecureStorage) -> APIRouter:
                 merge_current(connection, restored)
                 connection.deserialize(restored.serialize())
                 count = connection.execute("SELECT count(*) FROM contacts").fetchone()
-                storage.generation += 1
         except (ValueError, StorageUnavailable) as exc:
             return error(exc)
         finally:
@@ -108,7 +107,6 @@ def maintenance_router(storage: SecureStorage) -> APIRouter:
             with storage.open(write=True) as connection:
                 migrate(connection)
                 deleted = delete_contacts(connection, body.ids)
-                storage.generation += 1
         except (ValueError, StorageUnavailable) as exc:
             return error(exc)
         return JSONResponse({"deleted": deleted})

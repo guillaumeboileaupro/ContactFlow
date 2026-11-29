@@ -40,8 +40,10 @@ class Confirmation(BaseModel):
 
 def mail_router(storage: SecureStorage) -> APIRouter:
     router = APIRouter()
-    # token -> (expiry, storage generation, contact ids); several may be pending.
-    issued: dict[str, tuple[float, int, tuple[int, ...]]] = {}
+    # token -> (expiry, email keys). Bound to the addresses actually put in Bcc,
+    # not to contact ids, so a delete, restore or reimport of other contacts
+    # never voids the record of a message that was really sent.
+    issued: dict[str, tuple[float, tuple[str, ...]]] = {}
 
     def forget_expired(now: float) -> None:
         for token in [t for t, item in issued.items() if item[0] < now]:
@@ -93,8 +95,7 @@ def mail_router(storage: SecureStorage) -> APIRouter:
                     del issued[next(iter(issued))]
                 issued[token] = (
                     now + TOKEN_LIFETIME,
-                    storage.generation,
-                    tuple(contact_id for contact_id, _ in results),
+                    tuple(record[0] for _, record in results),
                 )
                 body = BASE_BODY.replace(
                     "\n\nCordialement",
@@ -123,32 +124,36 @@ def mail_router(storage: SecureStorage) -> APIRouter:
             confirmation = await payload(request, Confirmation)
             forget_expired(time.monotonic())
             pending = issued.get(confirmation.token)
-            if not pending or pending[1] != storage.generation:
-                issued.pop(confirmation.token, None)
+            if not pending:
                 raise ValueError("Préparation périmée ; préparez à nouveau le message.")
+            recorded = 0
             with storage.open(write=True) as connection:
                 migrate(connection)
                 with connection:
-                    for contact_id in pending[2]:
-                        # A message already sent is recorded even if the contact
-                        # was reimported since; consent and duplicates still count.
+                    for email_key in pending[1]:
+                        # Looked up by address: the message reached this address
+                        # even if the contact was reimported, restored or
+                        # renumbered since. Consent and duplicates still count.
                         current = connection.execute(
-                            """SELECT c.eligible,
+                            """SELECT c.id, c.eligible,
                             EXISTS(SELECT 1 FROM welcome_history
                              WHERE contact_id = c.id)
-                            FROM contacts c WHERE c.id = ?""",
-                            (contact_id,),
+                            FROM contacts c WHERE c.email_key = ?""",
+                            (email_key,),
                         ).fetchone()
-                        if not current or current != (1, 0):
+                        if current is None:
+                            continue  # erased since: nothing left to record
+                        if current[1:] != (1, 0):
                             raise ValueError(
                                 "Sélection modifiée ou envoi déjà enregistré."
                             )
                         connection.execute(
                             "INSERT INTO welcome_history (contact_id) VALUES (?)",
-                            (contact_id,),
+                            (current[0],),
                         )
+                        recorded += 1
             issued.pop(confirmation.token, None)
-            return JSONResponse({"recorded": len(pending[2])})
+            return JSONResponse({"recorded": recorded})
         except (ValueError, StorageUnavailable) as exc:
             status = 503 if isinstance(exc, StorageUnavailable) else 400
             return JSONResponse(

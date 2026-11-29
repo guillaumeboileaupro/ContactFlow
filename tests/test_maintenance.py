@@ -185,11 +185,12 @@ def test_delete_erases_contact_and_keeps_suppression(tmp_path: Path) -> None:
             json={"ids": [1, 2], "confirm": True},
         ).json() == {"deleted": 2}
         assert set(contacts(client)) == {"keep@example.test"}
+        # Deleting other contacts must not void a message already sent (#13).
         assert client.post(
             "/api/manual-mail/record",
             headers=HEADERS,
             json={"token": pending, "sent": True},
-        ).status_code == 400
+        ).json() == {"recorded": 1}
     with storage.open() as connection:
         image = connection.serialize()
         assert connection.execute(
