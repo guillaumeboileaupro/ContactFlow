@@ -31,7 +31,11 @@ COPY pyproject.toml uv.lock ./
 RUN uv sync --locked --no-dev
 
 FROM python-base AS runtime
-RUN apk add --no-cache krb5-libs=1.22.3-r0
+# Pinned upgrades over the base image until it is rebuilt: busybox, ssl_client
+# (CVE-2026-140044) and OpenSSL (CVE-2026-107494, CVE-2026-124709).
+RUN apk add --no-cache krb5-libs=1.22.3-r0 busybox=1.37.0-r32 \
+    busybox-binsh=1.37.0-r32 ssl_client=1.37.0-r32 libcrypto3=3.5.10-r0 \
+    libssl3=3.5.10-r0
 COPY --from=dependencies /opt/contactflow/.venv ./.venv
 COPY backend ./backend
 COPY --from=frontend /build/dist/contactflow/browser ./web
