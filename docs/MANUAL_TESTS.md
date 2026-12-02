@@ -45,6 +45,7 @@ L’automatisation de navigateur est interdite dans ce projet (`AGENTS.md`). Cet
 | M06 | Sélectionner bruno avec la clause téléphone. | La préparation est refusée, car bruno a un téléphone. | ☐ |
 | M07 | Préparer un message pour alice, puis cliquer sur « J’ai envoyé ce message ». Sélectionner ensuite alice et david. | La colonne Bienvenue indique « Envoi enregistré » avec une date UTC. « 1 contact(s) déjà accueilli(s) exclu(s) du message. » s’affiche. Avec alice seule, le bouton Prévisualiser est désactivé. | ☐ |
 | M07b | Préparer un message pour alice, réimporter `synthetic-contacts.xlsx`, puis cliquer sur « J’ai envoyé ce message ». | L’envoi est enregistré malgré le réimport. | ☐ |
+| M07c | Préparer un message pour alice, copier les Cci, cliquer sur « Actualiser », restaurer une sauvegarde prise avant la préparation, puis cliquer sur « J’ai envoyé ce message ». | Le message reste affiché après l’actualisation et la restauration, les cases de sélection et la limite restent verrouillées, et l’envoi est enregistré pour alice. « Abandonner ce message » efface l’aperçu et déverrouille la sélection. | ☐ |
 | M08 | Sélectionner chloe et préparer un message. | La préparation est refusée, car l’abonnement n’est pas autorisé. | ☐ |
 | M09 | Saisir une phrase secrète de 12 caractères ou plus, puis télécharger la sauvegarde. | Un fichier `contactflow-AAAAMMJJ-HHMMSS.cfbackup` est téléchargé et le champ de phrase secrète est vidé. | ☐ |
 | M10 | Sélectionner emma, cocher la confirmation, puis supprimer. | emma disparaît de la liste et le total passe à 4. | ☐ |

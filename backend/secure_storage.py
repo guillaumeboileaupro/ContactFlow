@@ -33,8 +33,6 @@ class SecureStorage:
     def __init__(self, database: Path, key_file: Path):
         self.database = database
         self.key_file = key_file
-        # Bumped when contacts are replaced or deleted, to void pending tokens.
-        self.generation = 0
 
     def _key(self) -> bytes:
         try:

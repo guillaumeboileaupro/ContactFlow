@@ -147,3 +147,26 @@ def test_accessibility_landmarks_are_present() -> None:
     assert "<caption" in MAIN
     assert MAIN.count('scope="col"') == 6
     assert "document.documentElement.lang" in MAIN
+
+
+def method_body(name: str) -> str:
+    """Source of one component method, up to the next member declaration."""
+    plain = f"  {name}("
+    start = MAIN.index(plain if plain in MAIN else f"  async {name}(")
+    member = r"\n  (?:async |get |readonly |private |/\*\*)?\w+\("
+    end = re.search(member, MAIN[start + 3 :])
+    return MAIN[start : start + 3 + (end.start() if end else len(MAIN))]
+
+
+def test_a_prepared_message_survives_reloads_until_recorded_or_discarded() -> None:
+    """#13 review: a refresh after an import, restore, delete or lift must not
+    discard a message the user may already have sent; only record or discard."""
+    assert "prepared.set(null)" not in method_body("load")
+    for name in ("toggle", "setMailLimit", "setPhoneClause"):
+        assert "if (this.mailBusy() || this.prepared()) return;" in method_body(
+            name
+        ) or "if (this.prepared()) return;" in method_body(name), name
+    copy = method_body("copyMail")
+    assert "prepareMail" not in copy and "this.prepared()" in copy
+    assert "prepared.set(null)" in method_body("discardMail")
+    assert "!!prepared()" in MAIN  # selection controls are locked meanwhile

@@ -102,12 +102,12 @@ function isContact(value: unknown): value is Contact {
       <section class="import-panel" aria-labelledby="mail-title">
         <p class="eyebrow">{{ t('mailEyebrow') }}</p><h2 id="mail-title">{{ t('mailTitle') }}</h2>
         <p>{{ t('mailIntro') }}</p>
-        <div class="import-controls"><label>{{ t('mailLimit') }}<input type="number" min="1" max="50" [value]="mailLimit()" [disabled]="mailBusy()" (input)="setMailLimit($event)"></label><label class="checkbox-label"><input type="checkbox" [checked]="phoneClause()" [disabled]="mailBusy()" (change)="setPhoneClause($event)"> {{ t('phoneClause') }}</label><button type="button" class="secondary" [disabled]="!mailIds.length || mailBusy() || importBusy()" (click)="prepareMail()">{{ t('preview') }}</button></div>
+        <div class="import-controls"><label>{{ t('mailLimit') }}<input type="number" min="1" max="50" [value]="mailLimit()" [disabled]="mailBusy() || !!prepared()" (input)="setMailLimit($event)"></label><label class="checkbox-label"><input type="checkbox" [checked]="phoneClause()" [disabled]="mailBusy() || !!prepared()" (change)="setPhoneClause($event)"> {{ t('phoneClause') }}</label><button type="button" class="secondary" [disabled]="!mailIds.length || mailBusy() || importBusy() || !!prepared()" (click)="prepareMail()">{{ t('preview') }}</button></div>
         <p>{{ t('limitNote') }}</p>
         @if (welcomedSelected) { <p role="status">{{ t('welcomedExcluded', {n: welcomedSelected}) }}</p> }
         @if (mailError(); as notice) { <p role="alert" class="error">{{ show(notice) }}</p> }
         @if (mailMessage(); as notice) { <p role="status">{{ show(notice) }}</p> }
-        @if (prepared(); as mail) { <div class="mail-preview"><p><strong>{{ t('recipients') }}</strong> {{ t('recipientsBcc', {n: mailIds.length}) }}</p><p><strong>{{ t('subject') }}</strong> <span lang="fr">{{ mail.subject }}</span></p><pre lang="fr">{{ mail.body }}</pre>@if (lang() !== 'fr') { <p>{{ t('messageLanguageNote') }}</p> }<div class="mail-actions"><button type="button" class="secondary" [disabled]="mailBusy() || importBusy()" (click)="copyMail('bcc')">{{ t('copyBcc') }}</button><button type="button" class="secondary" [disabled]="mailBusy() || importBusy()" (click)="copyMail('subject')">{{ t('copySubject') }}</button><button type="button" class="secondary" [disabled]="mailBusy() || importBusy()" (click)="copyMail('body')">{{ t('copyBody') }}</button><button type="button" class="primary" [disabled]="mailBusy() || importBusy()" (click)="recordMail()">{{ t('markSent') }}</button></div><p>{{ t('markSentNote') }}</p></div> }
+        @if (prepared(); as mail) { <div class="mail-preview"><p><strong>{{ t('recipients') }}</strong> {{ t('recipientsBcc', {n: recipientCount(mail)}) }}</p><p><strong>{{ t('subject') }}</strong> <span lang="fr">{{ mail.subject }}</span></p><pre lang="fr">{{ mail.body }}</pre>@if (lang() !== 'fr') { <p>{{ t('messageLanguageNote') }}</p> }<div class="mail-actions"><button type="button" class="secondary" [disabled]="mailBusy() || importBusy()" (click)="copyMail('bcc')">{{ t('copyBcc') }}</button><button type="button" class="secondary" [disabled]="mailBusy() || importBusy()" (click)="copyMail('subject')">{{ t('copySubject') }}</button><button type="button" class="secondary" [disabled]="mailBusy() || importBusy()" (click)="copyMail('body')">{{ t('copyBody') }}</button><button type="button" class="primary" [disabled]="mailBusy() || importBusy()" (click)="recordMail()">{{ t('markSent') }}</button><button type="button" class="secondary" [disabled]="mailBusy()" (click)="discardMail()">{{ t('discardMail') }}</button></div><p>{{ t('markSentNote') }}</p><p>{{ t('preparedLocked') }}</p></div> }
       </section>
       <section class="import-panel" aria-labelledby="data-title">
         <p class="eyebrow">{{ t('dataEyebrow') }}</p><h2 id="data-title">{{ t('dataTitle') }}</h2>
@@ -155,7 +155,7 @@ function isContact(value: unknown): value is Contact {
         @if (liftMessage(); as notice) { <p role="status">{{ show(notice) }}</p> }
         <div class="table-wrap" [attr.aria-busy]="loading()"><table><caption class="sr-only">{{ t('tableCaption') }}</caption><thead><tr><th scope="col">{{ t('colSelect') }}</th><th scope="col">{{ t('colContact') }}</th><th scope="col">{{ t('colStatus') }}</th><th scope="col">{{ t('colRegistered') }}</th><th scope="col">{{ t('colConsent') }}</th><th scope="col">{{ t('colWelcome') }}</th></tr></thead><tbody>
           @for (contact of filtered; track contact.id) {
-            <tr><td><input type="checkbox" [checked]="selected().has(contact.id)" [disabled]="mailBusy()" (change)="toggle(contact.id, $event)" [attr.aria-label]="t('selectContact', {email: contact.email})"></td>
+            <tr><td><input type="checkbox" [checked]="selected().has(contact.id)" [disabled]="mailBusy() || !!prepared()" (change)="toggle(contact.id, $event)" [attr.aria-label]="t('selectContact', {email: contact.email})"></td>
               <td><strong>{{ fullName(contact) }}</strong><span class="detail">{{ contact.email }}</span>@if (contact.telephone) { <span class="detail">{{ contact.telephone }}</span> }</td>
               <td>{{ contact.statut || '—' }}</td><td>{{ contact.registered_date }}</td><td><span class="badge" [class.allowed]="contact.eligible === 1">{{ contact.opted_out === 1 ? t('optedOut') : contact.eligible === 1 ? t('allowed') : t('notAllowed') }}</span>@if (contact.opted_out === 1) { <button type="button" class="link" [disabled]="dataBusy()" (click)="startLift(contact)" [attr.aria-label]="t('liftFor', {email: contact.email})">{{ t('lift') }}</button> } @else if (contact.opt_out_lifted_at) { <span class="detail">{{ t('liftedAt', {date: contact.opt_out_lifted_at}) }}</span> }</td><td>{{ contact.welcomed === 1 ? t('welcomeRecorded') : t('welcomeNone') }}@if (contact.welcomed_at) { <span class="detail">{{ t('welcomeAt', {date: contact.welcomed_at}) }}</span> }</td></tr>
           } @empty { <tr><td colspan="6" class="empty">{{ loading() ? t('loading') : t('noMatch') }}</td></tr> }
@@ -211,13 +211,13 @@ class ContactFlowApp {
   t(key: MessageKey, params?: Record<string, string | number>): string { return translate(this.lang(), key, params); }
   show(notice: Notice): string { return 'server' in notice ? translateServer(this.lang(), notice.server) : this.t(notice.key, notice.params); }
   async load(): Promise<void> {
-    this.loading.set(true); this.error.set(null); this.prepared.set(null); this.selected.set(new Set());
+    this.loading.set(true); this.error.set(null); this.selected.set(new Set());
     try {
       const response = await fetch('/api/contacts', { cache: 'no-store' });
       if (!response.ok) throw new Error('request failed');
       const data: unknown = await response.json();
       if (typeof data !== 'object' || data === null || !('contacts' in data) || !Array.isArray(data.contacts) || !data.contacts.every(isContact)) throw new Error('invalid response');
-      this.contacts.set(data.contacts); this.selected.set(new Set()); this.prepared.set(null);
+      this.contacts.set(data.contacts); this.selected.set(new Set());
     } catch { this.error.set({key: 'loadError'}); }
     finally { this.loading.set(false); void this.loadStatus(); }
   }
@@ -300,9 +300,9 @@ class ContactFlowApp {
     const key: MessageKey = item.status === 'valid' ? 'inboxValid' : item.status === 'invalid' ? 'inboxInvalid' : item.status === 'unreadable' ? 'inboxUnreadable' : 'inboxTooLarge';
     return this.t(key, {rows: item.rows, errors: item.errors});
   }
-  setMailLimit(event: Event): void { const value = Math.trunc(Number(this.value(event))); this.mailLimit.set(Math.min(50, Math.max(1, Number.isFinite(value) ? value : 50))); this.prepared.set(null); }
-  setPhoneClause(event: Event): void { this.phoneClause.set(event.target instanceof HTMLInputElement && event.target.checked); this.prepared.set(null); }
-  async prepareMail(copy?: 'bcc' | 'subject' | 'body'): Promise<void> {
+  setMailLimit(event: Event): void { if (this.prepared()) return; const value = Math.trunc(Number(this.value(event))); this.mailLimit.set(Math.min(50, Math.max(1, Number.isFinite(value) ? value : 50))); }
+  setPhoneClause(event: Event): void { if (this.prepared()) return; this.phoneClause.set(event.target instanceof HTMLInputElement && event.target.checked); }
+  async prepareMail(): Promise<void> {
     const ids = this.mailIds; const limit = this.mailLimit(); const includePhone = this.phoneClause();
     this.mailBusy.set(true); this.mailError.set(null); this.mailMessage.set(null); this.prepared.set(null);
     try {
@@ -312,19 +312,32 @@ class ContactFlowApp {
       if (!isPrepared(value)) throw new Error('invalid response');
       if (limit !== this.mailLimit() || includePhone !== this.phoneClause() || ids.length !== this.mailIds.length || ids.some((id, i) => id !== this.mailIds[i])) throw new Error('stale selection');
       this.prepared.set(value);
-      if (copy) { await navigator.clipboard.writeText(value[copy]); this.mailMessage.set({key: 'copied'}); }
     } catch { this.mailError.set({key: 'prepareRetry'}); }
     finally { this.mailBusy.set(false); }
   }
-  async copyMail(field: 'bcc' | 'subject' | 'body'): Promise<void> { await this.prepareMail(field); }
+  /** Copies from the message already prepared: copying never issues a new token. */
+  async copyMail(field: 'bcc' | 'subject' | 'body'): Promise<void> {
+    const message = this.prepared(); if (!message) return;
+    this.mailError.set(null);
+    try { await navigator.clipboard.writeText(message[field]); this.mailMessage.set({key: 'copied'}); } catch { this.mailError.set({key: 'prepareRetry'}); }
+  }
+  recipientCount(message: PreparedMessage): number { return message.bcc.split('; ').filter(Boolean).length; }
+  /** Explicit discard only: refreshes, imports, restores and deletions keep a prepared message (#13). */
+  discardMail(): void { this.prepared.set(null); this.mailMessage.set(null); }
   async recordMail(): Promise<void> {
     const message = this.prepared(); if (!message) return;
     this.mailBusy.set(true); this.mailError.set(null);
     try {
       const response = await fetch('/api/manual-mail/record', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:message.token,sent:true})});
+      if (response.status === 400) {
+        const value: unknown = await response.json().catch(() => null);
+        this.prepared.set(null);
+        this.mailError.set(typeof value === 'object' && value !== null && 'error' in value && typeof value.error === 'string' ? {server: value.error} : {key: 'recordRetry'});
+        return;
+      }
       if (!response.ok) throw new Error('record failed');
-      await this.load(); this.mailMessage.set({key: 'recorded'});
-    } catch { this.prepared.set(null); this.mailError.set({key: 'recordRetry'}); }
+      this.prepared.set(null); await this.load(); this.mailMessage.set({key: 'recorded'});
+    } catch { this.mailError.set({key: 'recordRetry'}); }
     finally { this.mailBusy.set(false); }
   }
   setBackupPass(e: Event): void { this.backupPass.set(this.value(e)); }
@@ -415,10 +428,10 @@ class ContactFlowApp {
   setConsent(e: Event): void { this.consent.set(this.value(e)); } setFrom(e: Event): void { this.from.set(this.value(e)); }
   setUntil(e: Event): void { this.until.set(this.value(e)); }
   toggle(id: number, event: Event): void {
-    if (this.mailBusy()) return;
+    if (this.mailBusy() || this.prepared()) return;
     const next = new Set(this.selected());
     if (event.target instanceof HTMLInputElement && event.target.checked) next.add(id); else next.delete(id);
-    this.selected.set(next); this.prepared.set(null); this.mailMessage.set(null); this.deleteConfirm.set(false);
+    this.selected.set(next); this.mailMessage.set(null); this.deleteConfirm.set(false);
   }
 }
 
