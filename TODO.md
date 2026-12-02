@@ -60,7 +60,7 @@ La PR #9 a été fusionnée le 28 novembre 2026 (`a0d4a3e`) sans revue indépend
 
 Les tâches T01 à T06 sont fusionnées. Restent ouverts :
 - la [checklist de recette manuelle](docs/MANUAL_TESTS.md), non exécutée : aucun parcours n’a été vérifié dans un navigateur réel ;
-- une revue indépendante a posteriori des PR #8, #9, #11, #13, #15, #16, #18, #20, #22, #24, #26, #28 et #30, fusionnées sans revue ;
+- une revue indépendante a posteriori des PR #8, #9, #11, #13, #15, #16, #18, #20, #22, #24, #26, #28 et #30 : faite le 29 novembre 2026 par des agents Claude distincts (voir « Revues a posteriori »), sans remplacer la revue Codex ; #32 reste à relire ;
 - l’import du fichier de référence comportant une colonne supplémentaire, à vérifier par l’utilisateur ;
 - la vérification dans un navigateur des lignes M07 et M07b de la checklist, ajoutées avec le correctif P3.
 
@@ -93,7 +93,7 @@ Constat (28 novembre 2026) : un export de référence avec une 10e colonne perso
 
 ## Correctif · points P3 de la revue de T04
 
-1. Un envoi réel est enregistré même si le contact a été réimporté entre la préparation et la confirmation ; l’abonnement retiré, l’accueil déjà enregistré, la restauration et la suppression restent bloquants. Le jeton n’est consommé qu’après un enregistrement réussi : une indisponibilité du stockage n’oblige plus à préparer de nouveau.
+1. Un envoi réel est enregistré même si le contact a été réimporté entre la préparation et la confirmation ; l’abonnement retiré, l’accueil déjà enregistré, la restauration et la suppression restent bloquants (restauration et suppression : comportement modifié par #32, voir « Revues a posteriori »). Le jeton n’est consommé qu’après un enregistrement réussi : une indisponibilité du stockage n’oblige plus à préparer de nouveau.
 2. Plusieurs préparations peuvent être en attente (20 au plus, 30 minutes) ; la plus ancienne est évincée au-delà.
 3. Les contacts déjà accueillis restent sélectionnables (suppression), mais sont exclus de la préparation du message, avec une indication ; le serveur continue de refuser toute préparation qui les inclurait.
 
@@ -235,3 +235,32 @@ Décision humaine (29 novembre 2026) : T11 est attribuée à Claude Code. Vérif
 Décision humaine (29 novembre 2026) : le plafond du serveur passe de 500 à 50 destinataires (`MAX_RECIPIENTS`) et le champ de l’interface est borné de 1 à 50. Test de régression `test_recipient_cap_matches_proton_free_hourly_limit` : 50 destinataires acceptés, 51 refusés. PR #30 fusionnée le 29 novembre 2026 (`c7b6d28`) sans revue indépendante, sur autorisation humaine explicite ; CI verte sur `904aa3d`, avec 117 tests.
 
 Non vérifié : comportement réel d’un compte Proton (aucun accès à un compte, à juste titre). Résultats locaux : 116 tests Python (dont le test de couverture des traductions) et build Angular réussis. PR #28 fusionnée le 29 novembre 2026 (`1b47c8a`) sans revue indépendante, sur autorisation humaine explicite ; CI verte sur `57f77ec`.
+
+## Revues a posteriori (29 novembre 2026)
+
+Quatre agents Claude au contexte vierge, distincts de l’auteur mais du même modèle, ont relu les 13 PR fusionnées sans revue, en lecture seule et sur données synthétiques. Chaque constat a été reproduit par l’auteur avant publication. Ces revues ne remplacent pas la revue Codex exigée par `AGENTS.md`. Les avis sont publiés en commentaire sur chaque PR.
+
+- Approuvées : #8, #9, #11, #18, #26, #28, #30 (points P3 seulement).
+- Changements demandés (aucun P0 ni P1, 9 P2) :
+  - #13 : deux P2, corrigés par #32 ;
+  - #15 : le test « jeton lié au type » passerait même sans cette liaison ;
+  - #16 : un fichier contenant deux fois la même adresse n’est pas idempotent (l’historique passe de 2 à 4 puis à 6) ;
+  - #20 : une FIFO substituée après l’analyse bloque le serveur ;
+  - #22 : l’état de la boîte de dépôt reste périmé après un envoi de fichier, une restauration ou une suppression ;
+  - #24 : un type inattendu arrête le serveur MCP ; la garantie « aucun nom de fichier » est surévaluée ; la version 2025-03-26 est annoncée sans prise en charge des lots.
+- P3 relevé sur #8, proposé en P2 : une restauration accepte un contact à la fois désinscrit et éligible (sauvegarde fabriquée, phrase secrète requise).
+
+Correctifs restants, une branche chacun :
+- `fix/import-idempotence` (#16, #15, #8), environ 2 h ;
+- `fix/inbox-fifo-status` (#20, #22), environ 1 h 45 ;
+- `fix/mcp-robustness` (#24), environ 1 h ;
+- nettoyage des P3, environ 2 à 3 h.
+
+## Correctif #32 · enregistrement des accueils envoyés
+
+- Le jeton d’enregistrement est lié aux adresses mises en Cci, et non plus aux identifiants et à un compteur global : supprimer ou restaurer d’autres contacts n’annule plus l’enregistrement d’un message envoyé. Une adresse supprimée depuis est ignorée. L’abonnement retiré et l’accueil déjà enregistré restent bloquants.
+- Interface : le message préparé survit aux actualisations, aux imports et aux restaurations, jusqu’à « J’ai envoyé ce message » ou « Abandonner ce message ». La sélection est verrouillée pendant ce temps. Les copies ne créent plus de nouveau jeton.
+- Tests : 4 tests de régression côté serveur, plus une vérification statique de l’interface ; tous échouent sur le code précédent. Le test qui verrouillait l’ancien comportement a été mis à jour. Ligne M07c ajoutée à la checklist.
+- Limites : un rechargement de la page perd encore le message préparé ; le comportement à l’écran n’a été vérifié que par lecture du code.
+
+Résultats : étape Docker `test` verte (122 tests, Ruff, Bandit) et build Angular réussi. Temps mesuré : 5 min 37 s. PR #32 fusionnée le 2 décembre 2026 (`296fd26`) sans revue indépendante, sur autorisation humaine explicite ; CI verte sur la tête de branche.
