@@ -313,4 +313,4 @@ PR docs #39 fusionnée le 6 décembre 2026 (`32f6b12`).
 - **Changement de comportement :** après un rechargement de la page, les contacts du message préparé restent verrouillés jusqu’à l’expiration de la préparation (30 minutes).
 - **Non vérifié :** les annonces avec une vraie technologie d’assistance.
 
-Les tests des correctifs échouent sur le code précédent ; les tests ajoutés sur la boîte de dépôt couvrent un comportement existant. 163 tests Python ; étape Docker `test` (pytest, Ruff, Bandit) et build Angular réussis. Temps mesuré : 12 min. PR #40 fusionnée le 6 décembre 2026 (`238a741`) sans revue indépendante, sur autorisation humaine explicite ; CI verte sur la tête de branche.
+Les tests des correctifs échouent sur le code précédent ; les tests ajoutés sur la boîte de dépôt couvrent un comportement existant. 163 tests Python ; étape Docker `test` (pytest, Ruff, Bandit) et build Angular réussis. Temps mesuré : 12 min. PR #40 fusionnée le 6 décembre 2026 (`238a741`) sans revue indépendante, sur autorisation humaine explicite ; CI verte sur `444f07c`.
