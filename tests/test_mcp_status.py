@@ -1,5 +1,6 @@
 """T10 prototype: local read-only MCP status server (synthetic data only)."""
 
+import io
 import json
 import subprocess
 import sys
@@ -13,7 +14,7 @@ from test_csv_import import csv_bytes
 from test_imports import row
 from test_inbox import confirm, make, preview, scan
 
-from tools.mcp_status import filter_status, handle, loopback_base
+from tools.mcp_status import MAX_LINE, filter_status, handle, loopback_base, serve
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "tools" / "mcp_status.py"
@@ -117,6 +118,11 @@ def test_protocol_errors_and_no_arguments() -> None:
         "http://example.test",
         "ftp://127.0.0.1",
         "http://127.0.0.1:8080/api",
+        "http://127.0.0.1:99999",
+        "http://127.0.0.1:0",
+        "http://127.0.0.1:port",
+        "http://127.0.0.1:8080?x=1",
+        "http://user@127.0.0.1:8080",
     ],
 )
 def test_only_loopback_addresses_are_accepted(url: str) -> None:
@@ -195,3 +201,97 @@ def test_refuses_to_start_on_a_remote_url() -> None:
     )
     assert done.returncode == 2
     assert "loopback" in done.stderr
+
+
+# Regression tests for the post-merge review of #24 (synthetic data only).
+
+ODD_VALUES = [["ok"], {"ok": 1}, 1.5, True, None, 3]
+
+
+@pytest.mark.parametrize("odd", ODD_VALUES)
+def test_unexpected_value_types_become_null_without_crashing(odd) -> None:
+    raw = {
+        "storage": odd,
+        "imports": {"total": odd, "upload": odd, "inbox": odd},
+        "last_import": {"at": odd, "kind": odd, "source": odd, "rows": odd},
+        "last_inbox_import": odd,
+        "inbox": {"scanned_at": odd, "by_status": odd, "files": odd},
+    }
+    status = filter_status(raw)
+    assert status["storage"] == "unknown"
+    assert status["last_import"]["kind"] is None
+    assert status["last_import"]["source"] is None
+    answer = call(lambda path: (200, raw), "contactflow_import_status")
+    assert answer["result"]["isError"] is False
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        "Jean.Dupont@example.org.xlsx",
+        "2026-01-01T00:00:00+00:00 leak@example.test",
+        "2026-13-01T00:00:00+00:00",
+        "2026-01-01",
+        "２０２６-01-01T00:00:00+00:00",
+    ],
+)
+def test_dates_must_be_strict_iso_timestamps(value: str) -> None:
+    raw = {"last_import": {"at": value}, "inbox": {"scanned_at": value}}
+    status = filter_status(raw)
+    assert status["last_import"]["at"] is None
+    assert status["inbox"]["scanned_at"] is None
+
+
+def test_real_timestamp_formats_pass_unchanged() -> None:
+    for value in ("2026-01-01T00:00:00+00:00", "2026-01-01T10:20:30.123456+00:00"):
+        raw = {"last_import": {"at": value}, "inbox": {"scanned_at": value}}
+        status = filter_status(raw)
+        assert status["last_import"]["at"] == status["inbox"]["scanned_at"] == value
+
+
+def initialize(version: str) -> str:
+    message = {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "initialize",
+        "params": {"protocolVersion": version},
+    }
+    return handle(message, None)["result"]["protocolVersion"]
+
+
+def test_batch_revision_is_not_negotiated() -> None:
+    # 2025-03-26 requires JSON-RPC batches, which the prototype refuses.
+    assert initialize("2025-03-26") == "2025-06-18"
+    batch = handle([{"jsonrpc": "2.0", "id": 1, "method": "ping"}], None)
+    assert batch["error"]["code"] == -32600
+
+
+def test_json_rpc_edge_cases() -> None:
+    def ask(message):
+        return handle({"jsonrpc": "2.0"} | message, None)
+
+    assert ask({"id": 5, "result": {}}) is None  # a client response
+    assert ask({"id": 5, "error": {"code": 1, "message": "x"}}) is None
+    assert ask({"id": None, "method": "ping"})["error"]["code"] == -32600
+    assert ask({"id": True, "method": "ping"})["error"] == {
+        "code": -32600,
+        "message": "Invalid Request",
+    }
+    missing = ask({"id": 6})
+    assert (missing["id"], missing["error"]["code"]) == (6, -32600)
+    assert ask({"id": 7, "method": ["ping"]})["error"]["code"] == -32600
+    assert ask({"id": "a", "method": "ping"}) == {
+        "jsonrpc": "2.0",
+        "id": "a",
+        "result": {},
+    }
+
+
+def test_oversized_line_is_refused_and_the_next_message_still_answered() -> None:
+    ping = json.dumps({"jsonrpc": "2.0", "id": 2, "method": "ping"})
+    huge = '{"jsonrpc": "2.0", "id": 1, "method": "' + "x" * (3 * MAX_LINE) + '"}'
+    stdout = io.StringIO()
+    serve(io.StringIO(huge + "\n" + ping + "\n"), stdout, fetch=lambda path: (0, None))
+    answers = [json.loads(line) for line in stdout.getvalue().splitlines()]
+    assert answers[0]["error"]["code"] == -32600
+    assert answers[1] == {"jsonrpc": "2.0", "id": 2, "result": {}}

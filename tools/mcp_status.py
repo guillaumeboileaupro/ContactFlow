@@ -8,23 +8,34 @@ line), opens no network port, and offers two tools without arguments:
 
 Least privilege: it only calls GET /health and GET /api/import/status on a
 loopback address, and rebuilds every answer from an explicit allowlist of
-fields, so no file name, digest or contact value can ever pass through, even
-if the API changed. There is no tool to list contacts, import or send.
+fields: counts must be integers, labels must belong to a closed set and dates
+must be strict ISO 8601 timestamps, so free text such as a file name, digest or
+contact value cannot pass through, even if the API changed. A value of an
+unexpected type becomes null. There is no tool to list contacts, import or send.
 
 Usage: CONTACTFLOW_URL=http://127.0.0.1:8080 python3 tools/mcp_status.py
 """
 
 import json
 import os
+import re
 import sys
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
+from datetime import datetime
 from http.client import HTTPConnection, HTTPException, HTTPSConnection
 from ipaddress import ip_address
 from typing import Any
 from urllib.parse import urlsplit
 
 SERVER = {"name": "contactflow-status", "version": "0.1.0"}
-PROTOCOL_VERSIONS = ("2025-06-18", "2025-03-26", "2024-11-05")
+# 2025-03-26 is not offered: it requires JSON-RPC batches, which this
+# prototype does not implement (batches were dropped again in 2025-06-18).
+PROTOCOL_VERSIONS = ("2025-06-18", "2024-11-05")
+MAX_LINE = 65_536
+ISO_TIMESTAMP = re.compile(
+    r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,6})?(Z|[+-]\d{2}:\d{2})",
+    re.ASCII,
+)
 INBOX_STATUSES = ("valid", "invalid", "unreadable", "too_large")
 EMPTY_INPUT = {"type": "object", "properties": {}, "additionalProperties": False}
 TOOLS = [
@@ -51,12 +62,18 @@ def loopback_base(url: str) -> str:
     host = parts.hostname or ""
     try:
         loopback = host == "localhost" or ip_address(host).is_loopback
-    except ValueError:
-        loopback = False
-    if parts.scheme not in {"http", "https"} or not loopback or parts.path not in {
-        "",
-        "/",
-    }:
+        port_ok = parts.port is None or parts.port > 0
+    except ValueError:  # not an IP address, or a port out of range
+        loopback = port_ok = False
+    if (
+        parts.scheme not in {"http", "https"}
+        or not loopback
+        or not port_ok
+        or parts.path not in {"", "/"}
+        or parts.query
+        or parts.fragment
+        or parts.username is not None
+    ):
         raise ValueError("CONTACTFLOW_URL doit désigner une adresse loopback.")
     return f"{parts.scheme}://{parts.netloc}"
 
@@ -86,18 +103,29 @@ def _int(value: Any) -> int | None:
     return value if isinstance(value, int) and not isinstance(value, bool) else None
 
 
-def _text(value: Any, limit: int = 40) -> str | None:
-    return value[:limit] if isinstance(value, str) else None
+def _choice(value: Any, allowed: Iterable[str]) -> str | None:
+    # Type check first: a list or dict in a set membership test raises TypeError.
+    return value if isinstance(value, str) and value in allowed else None
+
+
+def _timestamp(value: Any) -> str | None:
+    """Pass only a strict ISO 8601 timestamp; any other text becomes null."""
+    if not isinstance(value, str) or not ISO_TIMESTAMP.fullmatch(value):
+        return None
+    try:
+        datetime.fromisoformat(value)
+    except ValueError:
+        return None
+    return value
 
 
 def _last(value: Any) -> dict | None:
     if not isinstance(value, dict):
         return None
-    kind, source = value.get("kind"), value.get("source")
     return {
-        "at": _text(value.get("at")),
-        "kind": kind if kind in {"xlsx", "csv"} else None,
-        "source": source if source in {"upload", "inbox"} else None,
+        "at": _timestamp(value.get("at")),
+        "kind": _choice(value.get("kind"), {"xlsx", "csv"}),
+        "source": _choice(value.get("source"), {"upload", "inbox"}),
         "rows": _int(value.get("rows")),
     }
 
@@ -109,8 +137,7 @@ def filter_status(raw: Any) -> dict:
     inbox = raw.get("inbox") if isinstance(raw.get("inbox"), dict) else None
     by_status = inbox.get("by_status") if inbox else None
     return {
-        "storage": raw.get("storage") if raw.get("storage") in {"ok", "unavailable"}
-        else "unknown",
+        "storage": _choice(raw.get("storage"), {"ok", "unavailable"}) or "unknown",
         "imports": None
         if imports is None
         else {k: _int(imports.get(k)) for k in ("total", "upload", "inbox")},
@@ -119,7 +146,7 @@ def filter_status(raw: Any) -> dict:
         "inbox": None
         if inbox is None
         else {
-            "scanned_at": _text(inbox.get("scanned_at")),
+            "scanned_at": _timestamp(inbox.get("scanned_at")),
             "folder_error": inbox.get("folder_error") is True,
             "files": _int(inbox.get("files")),
             "by_status": {
@@ -151,8 +178,12 @@ def handle(message: Any, fetch: Fetch) -> dict | None:
     if not isinstance(message, dict) or message.get("jsonrpc") != "2.0":
         return error(None, -32600, "Invalid Request")
     method, ident = message.get("method"), message.get("id")
+    if "method" not in message and ("result" in message or "error" in message):
+        return None  # a response from the client: this server sends no request
     if "id" not in message:
-        return None
+        return None  # notification
+    if not isinstance(method, str) or not _valid_id(ident):
+        return error(ident if _valid_id(ident) else None, -32600, "Invalid Request")
     params = message.get("params") if isinstance(message.get("params"), dict) else {}
     if method == "initialize":
         requested = params.get("protocolVersion")
@@ -188,6 +219,11 @@ def handle(message: Any, fetch: Fetch) -> dict | None:
     return error(ident, -32601, "Method not found")
 
 
+def _valid_id(ident: Any) -> bool:
+    # MCP request ids are strings or integers, never null.
+    return isinstance(ident, str) or _int(ident) is not None
+
+
 def result(ident: Any, value: dict) -> dict:
     return {"jsonrpc": "2.0", "id": ident, "result": value}
 
@@ -201,15 +237,20 @@ def serve(stdin=sys.stdin, stdout=sys.stdout, fetch: Fetch | None = None) -> Non
         fetch = http_fetch(
             loopback_base(os.environ.get("CONTACTFLOW_URL", "http://127.0.0.1:8080"))
         )
-    for line in stdin:
-        if not line.strip():
+    while line := stdin.readline(MAX_LINE + 1):
+        if len(line) > MAX_LINE and not line.endswith("\n"):
+            while (rest := stdin.readline(MAX_LINE)) and not rest.endswith("\n"):
+                pass  # discard the oversized message without buffering it
+            answer = error(None, -32600, "Message trop long.")
+        elif not line.strip():
             continue
-        try:
-            message = json.loads(line)
-        except ValueError:
-            answer = error(None, -32700, "Parse error")
         else:
-            answer = handle(message, fetch)
+            try:
+                message = json.loads(line)
+            except ValueError:
+                answer = error(None, -32700, "Parse error")
+            else:
+                answer = handle(message, fetch)
         if answer is not None:
             stdout.write(json.dumps(answer, ensure_ascii=False) + "\n")
             stdout.flush()
