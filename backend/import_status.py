@@ -52,6 +52,8 @@ def import_status(storage: SecureStorage, inbox: Inbox | None) -> dict:
                     "SELECT source, count(*) FROM import_files GROUP BY source"
                 ).fetchall()
             )
+            if inbox is not None:
+                inbox.mark_imported(connection)  # not only at the next scan (#22)
             status |= {
                 "imports": {
                     "total": sum(totals.values()),

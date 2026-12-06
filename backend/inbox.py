@@ -9,10 +9,12 @@ Logs carry aggregate counts only: never file names or contact values.
 """
 
 import asyncio
+import errno
 import hashlib
 import logging
 import os
 import secrets
+import stat as stat_mode
 import threading
 import time
 from dataclasses import asdict, dataclass
@@ -81,7 +83,9 @@ class Inbox:
         self.files: dict[str, InboxFile] = {}
         self.scanned_at: float | None = None
         self.last_error = ""
-        self._cache: dict[str, tuple[int, int, InboxFile]] = {}
+        # name -> (size, mtime, inode, ctime, result): a same-size copy with a
+        # preserved mtime (cp -p) still changes the inode or the ctime.
+        self._cache: dict[str, tuple[int, int, int, int, InboxFile]] = {}
         self._lock = threading.Lock()
 
     def _entries(self) -> list[os.DirEntry]:
@@ -95,7 +99,18 @@ class Inbox:
         return sorted(entries, key=lambda e: e.name)[:MAX_FILES]
 
     def _read_bytes(self, name: str) -> bytes:
-        fd = os.open(self.folder / name, os.O_RDONLY | os.O_NOFOLLOW)
+        """Read a regular file only. O_NONBLOCK keeps a FIFO or device swapped in
+        after the scan from blocking the open; fstat then refuses it."""
+        fd = os.open(
+            self.folder / name,
+            os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC,
+        )
+        try:
+            if not stat_mode.S_ISREG(os.fstat(fd).st_mode):
+                raise OSError(errno.EINVAL)  # reported as "Fichier illisible."
+        except BaseException:
+            os.close(fd)
+            raise
         with os.fdopen(fd, "rb") as source:
             return source.read(MAX_FILE + 1)
 
@@ -129,9 +144,10 @@ class Inbox:
             except OSError:
                 found[entry.name] = InboxFile(entry.name, kind, 0, "unreadable")
                 continue
+            signature = (stat.st_size, stat.st_mtime_ns, stat.st_ino, stat.st_ctime_ns)
             cached = self._cache.get(entry.name)
-            if cached and cached[:2] == (stat.st_size, stat.st_mtime_ns):
-                found[entry.name] = cached[2]
+            if cached and cached[:4] == signature:
+                found[entry.name] = cached[4]
                 continue
             if stat.st_size > MAX_FILE:
                 found[entry.name] = InboxFile(
@@ -158,7 +174,7 @@ class Inbox:
             except Exception:  # one bad file must not stop the scan or leak in logs
                 item.status, item.errors = "invalid", 1
             found[entry.name] = item
-            self._cache[entry.name] = (stat.st_size, stat.st_mtime_ns, item)
+            self._cache[entry.name] = (*signature, item)
         self._cache = {k: v for k, v in self._cache.items() if k in found}
         self._mark_imported(found)
         self.files = found
@@ -180,11 +196,24 @@ class Inbox:
         try:
             with self.storage.open() as connection:
                 migrate(connection)
-                for item in files.values():
-                    if item.digest:
-                        item.imported_at = imported_at(connection, item.digest)
+                self.mark_imported(connection, files)
         except (StorageUnavailable, ValueError):
             logger.warning("Inbox scan: storage unavailable, import status unknown")
+
+    def mark_imported(
+        self, connection, files: dict[str, InboxFile] | None = None
+    ) -> None:
+        """Refresh "already imported" from the database, by digest only.
+
+        Imports by upload, restores and deletions change it without touching
+        the folder, so readers refresh it instead of waiting for a scan (#22).
+        """
+        for item in (self.files if files is None else files).values():
+            if item.digest:
+                item.imported_at = imported_at(connection, item.digest)
+
+    def refresh_imported(self) -> None:
+        self._mark_imported(self.files)
 
     async def run(self, interval: float) -> None:
         while True:
@@ -199,6 +228,10 @@ def inbox_router(inbox: Inbox) -> APIRouter:
     router = APIRouter()
     tokens: dict[str, tuple[float, str, str]] = {}  # token -> (expiry, name, digest)
 
+    def read_and_parse(name: str):
+        kind, data = inbox.read(name)
+        return kind, data, parse(kind, data)
+
     def listing() -> JSONResponse:
         return JSONResponse(
             {
@@ -211,6 +244,7 @@ def inbox_router(inbox: Inbox) -> APIRouter:
 
     @router.get("/api/inbox")
     def files() -> JSONResponse:
+        inbox.refresh_imported()
         return listing()
 
     @router.post("/api/inbox/scan")
@@ -226,8 +260,10 @@ def inbox_router(inbox: Inbox) -> APIRouter:
     async def preview(request: Request) -> JSONResponse:
         try:
             body = await payload(request, FileRequest)
-            kind, data = inbox.read(body.name)
-            rows, errors, warnings = parse(kind, data)
+            # Worker thread: reading and parsing never block the event loop.
+            kind, data, (rows, errors, warnings) = await asyncio.to_thread(
+                read_and_parse, body.name
+            )
         except OSError:
             return JSONResponse({"error": "Fichier illisible."}, status_code=400)
         except ValueError as exc:
@@ -254,11 +290,12 @@ def inbox_router(inbox: Inbox) -> APIRouter:
             pending = tokens.get(body.token)
             if not pending or pending[0] < time.monotonic() or pending[1] != body.name:
                 raise ValueError("Prévisualisation invalide ou expirée.")
-            kind, data = inbox.read(body.name)
+            kind, data, (rows, errors, _) = await asyncio.to_thread(
+                read_and_parse, body.name
+            )
             digest = hashlib.sha256(data).hexdigest()
             if not secrets.compare_digest(digest, pending[2]):
                 raise ValueError("Le fichier a changé depuis la prévisualisation.")
-            rows, errors, _ = parse(kind, data)
             if errors or not rows:
                 raise ValueError("Le fichier contient des erreurs.")
             with inbox.storage.open(write=True) as connection:
