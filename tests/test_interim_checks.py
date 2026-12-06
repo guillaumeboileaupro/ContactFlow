@@ -13,7 +13,11 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def test_compose_inbox_default_is_outside_the_repository() -> None:
     compose = (ROOT / "compose.yaml").read_text()
-    assert "${CONTACTFLOW_INBOX_DIR:-${HOME}/ContactFlow-inbox}" in compose
+    # Without HOME, Compose must fail rather than mount /ContactFlow-inbox.
+    assert (
+        "${CONTACTFLOW_INBOX_DIR:-${HOME:?set HOME or CONTACTFLOW_INBOX_DIR}"
+        "/ContactFlow-inbox}" in compose
+    )
     assert "${CONTACTFLOW_INBOX_DIR:-./" not in compose
 
 

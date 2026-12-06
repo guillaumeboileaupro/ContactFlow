@@ -89,24 +89,24 @@ function isContact(value: unknown): value is Contact {
         <div><p class="eyebrow">{{ t('overview') }}</p><h1 id="overview-title">{{ t('contactsTitle') }}</h1><p>{{ t('contactsIntro') }}</p></div>
         <button type="button" class="secondary" [disabled]="mailBusy()" (click)="load()">{{ t('refresh') }}</button>
       </section>
-      @if (loading()) { <p role="status">{{ t('loadingContacts') }}</p> }
-      @if (error(); as notice) { <p role="alert" class="error">{{ show(notice) }}</p> }
+      <div role="status" class="live">@if (loading()) { <p>{{ t('loadingContacts') }}</p> }</div>
+      <div role="alert" class="live">@if (error(); as notice) { <p class="error">{{ show(notice) }}</p> }</div>
       <section class="import-panel" aria-labelledby="import-title">
         <div><p class="eyebrow">{{ t('importEyebrow') }}</p><h2 id="import-title">{{ t('importTitle') }}</h2><p>{{ t('importIntro') }}</p></div>
         <div class="import-controls"><label>{{ t('chooseXlsx') }}<input type="file" accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" (change)="chooseFile($event)"></label><button type="button" class="secondary" [disabled]="!file() || importBusy()" (click)="preview()">{{ t('preview') }}</button></div>
-        @if (inboxAvailable()) { <div class="inbox"><div class="panel-heading"><h3>{{ t('inboxTitle') }}</h3><button type="button" class="secondary" [disabled]="importBusy()" (click)="loadInbox(true)">{{ t('inboxScan') }}</button></div><p>{{ t('inboxIntro') }}</p>@if (inboxError(); as notice) { <p role="alert" class="error">{{ show(notice) }}</p> }<ul>@for (item of inboxFiles(); track item.name) { <li><strong>{{ item.name }}</strong> · {{ inboxStatus(item) }}@if (item.imported_at) { · {{ t('inboxAlready', {date: item.imported_at}) }} }@if (item.status === 'valid') { <button type="button" class="link" [disabled]="importBusy()" (click)="previewInbox(item.name)" [attr.aria-label]="t('inboxPreviewFor', {name: item.name})">{{ t('preview') }}</button> }</li> } @empty { <li>{{ t('inboxEmpty') }}</li> }</ul></div> }
-        @if (importMessage(); as notice) { <p role="status">{{ show(notice) }}</p> }
-        @if (importErrors().length) { <div role="alert"><p>{{ t('importFailed') }}</p><ul>@for (notice of importErrors(); track $index) { <li>{{ show(notice) }}</li> }</ul></div> }
-        @if (previewToken()) { <div class="preview"><h3>{{ t('previewTitle', {n: previewRows().length}) }}</h3>@if (previewWarnings().length) { <div role="status" class="warning"><p>{{ t('ignoredColumns') }}</p><ul>@for (notice of previewWarnings(); track $index) { <li>{{ show(notice) }}</li> }</ul></div> }<ul>@for (item of previewRows(); track $index) { <li>{{ item["E-mail"] }} · {{ item["Abonnement à l’actualité du groupe"] === 'Oui' ? t('consentYes') : t('consentDenied') }}</li> }</ul><button type="button" class="primary" [disabled]="importBusy() || mailBusy()" (click)="confirmImport()">{{ t('confirmImport') }}</button></div> }
+        @if (inboxAvailable()) { <div class="inbox"><div class="panel-heading"><h3>{{ t('inboxTitle') }}</h3><button type="button" class="secondary" [disabled]="importBusy()" (click)="loadInbox(true)">{{ t('inboxScan') }}</button></div><p>{{ t('inboxIntro') }}</p><div role="alert" class="live">@if (inboxError(); as notice) { <p class="error">{{ show(notice) }}</p> }</div><ul>@for (item of inboxFiles(); track item.name) { <li><strong>{{ item.name }}</strong> · {{ inboxStatus(item) }}@if (item.imported_at) { · {{ t('inboxAlready', {date: item.imported_at}) }} }@if (item.status === 'valid') { <button type="button" class="link" [disabled]="importBusy()" (click)="previewInbox(item.name)" [attr.aria-label]="t('inboxPreviewFor', {name: item.name})">{{ t('preview') }}</button> }</li> } @empty { <li>{{ t('inboxEmpty') }}</li> }</ul></div> }
+        <div role="status" class="live">@if (importMessage(); as notice) { <p>{{ show(notice) }}</p> }</div>
+        <div role="alert" class="live">@if (importErrors().length) { <div><p>{{ t('importFailed') }}</p><ul>@for (notice of importErrors(); track $index) { <li>{{ show(notice) }}</li> }</ul></div> }</div>
+        @if (previewToken()) { <div class="preview"><h3>{{ t('previewTitle', {n: previewRows().length}) }}</h3><div role="status" class="live">@if (previewWarnings().length) { <div class="warning"><p>{{ t('ignoredColumns') }}</p><ul>@for (notice of previewWarnings(); track $index) { <li>{{ show(notice) }}</li> }</ul></div> }</div><ul>@for (item of previewRows(); track $index) { <li>{{ item["E-mail"] }} · {{ item["Abonnement à l’actualité du groupe"] === 'Oui' ? t('consentYes') : t('consentDenied') }}</li> }</ul><button type="button" class="primary" [disabled]="importBusy() || mailBusy()" (click)="confirmImport()">{{ t('confirmImport') }}</button></div> }
       </section>
       <section class="import-panel" aria-labelledby="mail-title">
         <p class="eyebrow">{{ t('mailEyebrow') }}</p><h2 id="mail-title">{{ t('mailTitle') }}</h2>
         <p>{{ t('mailIntro') }}</p>
         <div class="import-controls"><label>{{ t('mailLimit') }}<input type="number" min="1" max="50" [value]="mailLimit()" [disabled]="mailBusy() || !!prepared()" (input)="setMailLimit($event)"></label><label class="checkbox-label"><input type="checkbox" [checked]="phoneClause()" [disabled]="mailBusy() || !!prepared()" (change)="setPhoneClause($event)"> {{ t('phoneClause') }}</label><button type="button" class="secondary" [disabled]="!mailIds.length || mailBusy() || importBusy() || !!prepared()" (click)="prepareMail()">{{ t('preview') }}</button></div>
         <p>{{ t('limitNote') }}</p>
-        @if (welcomedSelected) { <p role="status">{{ t('welcomedExcluded', {n: welcomedSelected}) }}</p> }
-        @if (mailError(); as notice) { <p role="alert" class="error">{{ show(notice) }}</p> }
-        @if (mailMessage(); as notice) { <p role="status">{{ show(notice) }}</p> }
+        <div role="status" class="live">@if (welcomedSelected) { <p>{{ t('welcomedExcluded', {n: welcomedSelected}) }}</p> }</div>
+        <div role="alert" class="live">@if (mailError(); as notice) { <p class="error">{{ show(notice) }}</p> }</div>
+        <div role="status" class="live">@if (mailMessage(); as notice) { <p>{{ show(notice) }}</p> }</div>
         @if (prepared(); as mail) { <div class="mail-preview"><p><strong>{{ t('recipients') }}</strong> {{ t('recipientsBcc', {n: recipientCount(mail)}) }}</p><p><strong>{{ t('subject') }}</strong> <span lang="fr">{{ mail.subject }}</span></p><pre lang="fr">{{ mail.body }}</pre>@if (lang() !== 'fr') { <p>{{ t('messageLanguageNote') }}</p> }<div class="mail-actions"><button type="button" class="secondary" [disabled]="mailBusy() || importBusy()" (click)="copyMail('bcc')">{{ t('copyBcc') }}</button><button type="button" class="secondary" [disabled]="mailBusy() || importBusy()" (click)="copyMail('subject')">{{ t('copySubject') }}</button><button type="button" class="secondary" [disabled]="mailBusy() || importBusy()" (click)="copyMail('body')">{{ t('copyBody') }}</button><button type="button" class="primary" [disabled]="mailBusy() || importBusy()" (click)="recordMail()">{{ t('markSent') }}</button><button type="button" class="secondary" [disabled]="mailBusy()" (click)="discardMail()">{{ t('discardMail') }}</button></div><p>{{ t('markSentNote') }}</p><p>{{ t('preparedLocked') }}</p></div> }
       </section>
       <section class="import-panel" aria-labelledby="data-title">
@@ -118,11 +118,11 @@ function isContact(value: unknown): value is Contact {
         <button type="button" class="secondary" [disabled]="!backupFile() || restorePass().length < 12 || !restoreConfirm() || dataBusy()" (click)="restoreBackup()">{{ t('restore') }}</button>
         <div class="import-controls"><label class="checkbox-label"><input type="checkbox" [checked]="deleteConfirm()" [disabled]="dataBusy() || !selected().size" (change)="setDeleteConfirm($event)"> {{ t('deleteConfirm', {n: selected().size}) }}</label><button type="button" class="secondary danger" [disabled]="!selected().size || !deleteConfirm() || dataBusy() || mailBusy()" (click)="deleteSelected()">{{ t('deleteSelected') }}</button></div>
         <p>{{ t('deleteNote') }}</p>
-        @if (dataError(); as notice) { <p role="alert" class="error">{{ show(notice) }}</p> }
-        @if (dataMessage(); as notice) { <p role="status">{{ show(notice) }}</p> }
+        <div role="alert" class="live">@if (dataError(); as notice) { <p class="error">{{ show(notice) }}</p> }</div>
+        <div role="status" class="live">@if (dataMessage(); as notice) { <p>{{ show(notice) }}</p> }</div>
       </section>
       @if (importStatus(); as status) { <section class="import-panel" aria-labelledby="status-title"><p class="eyebrow">{{ t('statusEyebrow') }}</p><h2 id="status-title">{{ t('statusTitle') }}</h2>
-        @if (status.storage === 'unavailable') { <p role="alert" class="error">{{ t('statusStorage') }}</p> }
+        <div role="alert" class="live">@if (status.storage === 'unavailable') { <p class="error">{{ t('statusStorage') }}</p> }</div>
         <dl class="status-grid">
           <div><dt>{{ t('statusLastImport') }}</dt><dd>{{ status.last_import ? t('statusImportLine', {date: when(status.last_import.at), source: sourceLabel(status.last_import.source), rows: status.last_import.rows}) : t('statusNever') }}</dd></div>
           <div><dt>{{ t('statusLastSync') }}</dt><dd>{{ status.last_inbox_import ? t('statusSyncLine', {date: when(status.last_inbox_import.at), rows: status.last_inbox_import.rows}) : t('statusNever') }}</dd></div>
@@ -149,10 +149,10 @@ function isContact(value: unknown): value is Contact {
           <label>{{ t('from') }}<input type="date" [value]="from()" (input)="setFrom($event)"></label>
           <label>{{ t('until') }}<input type="date" [value]="until()" (input)="setUntil($event)"></label>
         </div>
-        @if (from() && until() && from() > until()) { <p role="alert" class="error">{{ t('dateOrder') }}</p> }
+        <div role="alert" class="live">@if (from() && until() && from() > until()) { <p class="error">{{ t('dateOrder') }}</p> }</div>
         @if (liftTarget(); as target) { <section class="lift-panel" aria-labelledby="lift-title" (keydown.escape)="cancelLift()"><h3 id="lift-title" tabindex="-1">{{ t('liftTitle', {email: target.email}) }}</h3><p>{{ t('liftIntro') }}</p><div class="import-controls"><label>{{ t('liftReason') }}<select [value]="liftReason()" [disabled]="dataBusy()" (change)="setLiftReason($event)"><option value="consent_verified">{{ t('reasonConsent') }}</option><option value="import_error">{{ t('reasonImport') }}</option></select></label><label class="checkbox-label"><input type="checkbox" [checked]="liftConfirm()" [disabled]="dataBusy()" (change)="setLiftConfirm($event)"> {{ t('liftConfirm') }}</label></div><div class="mail-actions"><button type="button" class="primary" [disabled]="!liftConfirm() || dataBusy()" (click)="confirmLift()">{{ t('liftSubmit') }}</button><button type="button" class="secondary" [disabled]="dataBusy()" (click)="cancelLift()">{{ t('cancel') }}</button></div></section> }
-        @if (liftError(); as notice) { <p role="alert" class="error">{{ show(notice) }}</p> }
-        @if (liftMessage(); as notice) { <p role="status">{{ show(notice) }}</p> }
+        <div role="alert" class="live">@if (liftError(); as notice) { <p class="error">{{ show(notice) }}</p> }</div>
+        <div role="status" class="live">@if (liftMessage(); as notice) { <p>{{ show(notice) }}</p> }</div>
         <div class="table-wrap" [attr.aria-busy]="loading()"><table><caption class="sr-only">{{ t('tableCaption') }}</caption><thead><tr><th scope="col">{{ t('colSelect') }}</th><th scope="col">{{ t('colContact') }}</th><th scope="col">{{ t('colStatus') }}</th><th scope="col">{{ t('colRegistered') }}</th><th scope="col">{{ t('colConsent') }}</th><th scope="col">{{ t('colWelcome') }}</th></tr></thead><tbody>
           @for (contact of filtered; track contact.id) {
             <tr><td><input type="checkbox" [checked]="selected().has(contact.id)" [disabled]="mailBusy() || !!prepared()" (change)="toggle(contact.id, $event)" [attr.aria-label]="t('selectContact', {email: contact.email})"></td>
@@ -164,9 +164,9 @@ function isContact(value: unknown): value is Contact {
     </main>
   `,
   styles: [`
-    :host{--bg:#f5f7f5;--surface:#ffffff;--surface-2:#f5f8f6;--border:#dce5df;--field-border:#6b8579;--text:#192c2a;--muted:#596d65;--accent:#287263;--primary:#176c57;--on-primary:#ffffff;--link:#174c40;--error:#a02626;--danger-border:#d9a3a3;--badge:#f2f3f1;--badge-text:#4d5c55;--allowed:#e7f5ed;--allowed-text:#136343;--focus:#178267;--warning-bg:#fff7e6;--warning-text:#5c3d00;--warning-border:#8a5a00;color-scheme:light}
-    :host([data-theme=dark]){--bg:#0f1715;--surface:#17221f;--surface-2:#1d2a26;--border:#2c3d37;--field-border:#6f8a7f;--text:#e3ece8;--muted:#a9bab3;--accent:#7fd4b8;--primary:#7fd4b8;--on-primary:#0f1715;--link:#a6e9d2;--error:#ff9b9b;--danger-border:#8a4a4a;--badge:#26332f;--badge-text:#c9d6d1;--allowed:#1f3d31;--allowed-text:#a6e9c8;--focus:#7fd4b8;--warning-bg:#2e2410;--warning-text:#f5d48a;--warning-border:#c99a3a;color-scheme:dark}
-    @media (prefers-color-scheme: dark){:host([data-theme=system]){--bg:#0f1715;--surface:#17221f;--surface-2:#1d2a26;--border:#2c3d37;--field-border:#6f8a7f;--text:#e3ece8;--muted:#a9bab3;--accent:#7fd4b8;--primary:#7fd4b8;--on-primary:#0f1715;--link:#a6e9d2;--error:#ff9b9b;--danger-border:#8a4a4a;--badge:#26332f;--badge-text:#c9d6d1;--allowed:#1f3d31;--allowed-text:#a6e9c8;--focus:#7fd4b8;--warning-bg:#2e2410;--warning-text:#f5d48a;--warning-border:#c99a3a;color-scheme:dark}}
+    :host{--bg:#f5f7f5;--surface:#ffffff;--surface-2:#f5f8f6;--border:#dce5df;--field-border:#6b8579;--text:#192c2a;--muted:#596d65;--accent:#287263;--primary:#176c57;--on-primary:#ffffff;--link:#174c40;--error:#a02626;--danger-border:#c26a6a;--badge:#f2f3f1;--badge-text:#4d5c55;--allowed:#e7f5ed;--allowed-text:#136343;--focus:#178267;--warning-bg:#fff7e6;--warning-text:#5c3d00;--warning-border:#8a5a00;color-scheme:light}
+    :host([data-theme=dark]){--bg:#0f1715;--surface:#17221f;--surface-2:#1d2a26;--border:#2c3d37;--field-border:#6f8a7f;--text:#e3ece8;--muted:#a9bab3;--accent:#7fd4b8;--primary:#7fd4b8;--on-primary:#0f1715;--link:#a6e9d2;--error:#ff9b9b;--danger-border:#b55f5f;--badge:#26332f;--badge-text:#c9d6d1;--allowed:#1f3d31;--allowed-text:#a6e9c8;--focus:#7fd4b8;--warning-bg:#2e2410;--warning-text:#f5d48a;--warning-border:#c99a3a;color-scheme:dark}
+    @media (prefers-color-scheme: dark){:host([data-theme=system]){--bg:#0f1715;--surface:#17221f;--surface-2:#1d2a26;--border:#2c3d37;--field-border:#6f8a7f;--text:#e3ece8;--muted:#a9bab3;--accent:#7fd4b8;--primary:#7fd4b8;--on-primary:#0f1715;--link:#a6e9d2;--error:#ff9b9b;--danger-border:#b55f5f;--badge:#26332f;--badge-text:#c9d6d1;--allowed:#1f3d31;--allowed-text:#a6e9c8;--focus:#7fd4b8;--warning-bg:#2e2410;--warning-text:#f5d48a;--warning-border:#c99a3a;color-scheme:dark}}
     :host{display:block;color:var(--text);background:var(--bg);min-height:100vh;font-family:system-ui,-apple-system,sans-serif} *{box-sizing:border-box}
     .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
     .skip{position:absolute;left:16px;top:-60px;z-index:10;background:var(--primary);color:var(--on-primary);padding:10px 16px;border-radius:7px;font-weight:600}.skip:focus{top:12px}
@@ -323,7 +323,12 @@ class ContactFlowApp {
   }
   recipientCount(message: PreparedMessage): number { return message.bcc.split('; ').filter(Boolean).length; }
   /** Explicit discard only: refreshes, imports, restores and deletions keep a prepared message (#13). */
-  discardMail(): void { this.prepared.set(null); this.mailMessage.set(null); }
+  async discardMail(): Promise<void> {
+    const message = this.prepared();
+    this.prepared.set(null); this.mailMessage.set(null);
+    // Release the server-side lock on these contacts; if this fails, it expires after 30 minutes.
+    if (message) { try { await fetch('/api/manual-mail/discard', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:message.token})}); } catch { /* lock expires on its own */ } }
+  }
   async recordMail(): Promise<void> {
     const message = this.prepared(); if (!message) return;
     this.mailBusy.set(true); this.mailError.set(null);

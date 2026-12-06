@@ -249,3 +249,33 @@ def test_security_headers(tmp_path: Path) -> None:
     assert "frame-ancestors 'none'" in response.headers["content-security-policy"]
     assert response.headers["x-content-type-options"] == "nosniff"
     assert response.headers["referrer-policy"] == "no-referrer"
+
+
+def test_scrypt_runs_outside_the_event_loop(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """#8 review: key derivation used to block every other request."""
+    import asyncio
+
+    import backend.maintenance_api as api
+
+    in_loop: list[bool] = []
+
+    def spy(function):
+        def wrapper(*args):
+            try:
+                asyncio.get_running_loop()
+                in_loop.append(True)
+            except RuntimeError:
+                in_loop.append(False)
+            return function(*args)
+
+        return wrapper
+
+    monkeypatch.setattr(api, "encrypt_backup", spy(api.encrypt_backup))
+    monkeypatch.setattr(api, "decrypt_backup", spy(api.decrypt_backup))
+    storage, client = app_client(tmp_path, "main")
+    add_rows(storage, [row()])
+    with client:
+        assert restore(client, take_backup(client)).status_code == 200
+    assert in_loop == [False, False]

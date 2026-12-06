@@ -234,19 +234,49 @@ def test_token_survives_storage_failure_and_other_preparations(tmp_path: Path) -
         assert record_token(c, second).json() == {"recorded": 1}
 
 
-def test_oldest_pending_preparation_is_evicted(tmp_path: Path) -> None:
+def test_one_pending_message_per_contact_until_recorded_or_discarded(
+    tmp_path: Path,
+) -> None:
+    """#13 review: the same contact could be prepared twice, and only one of
+    the two sends could ever be recorded; the oldest token was evicted silently."""
     from backend.manual_mail import MAX_PENDING
 
     db, key = tmp_path / "db", tmp_path / "key"
     storage = SecureStorage(db, key)
-    add_rows(storage, [row()])
+    add_rows(storage, [row(f"u{i}@example.test") for i in range(MAX_PENDING + 1)])
     with TestClient(create_app(db, key_file=key), base_url="http://localhost") as c:
-        tokens = [prepare_token(c, [1]) for _ in range(MAX_PENDING + 1)]
-        assert record_token(c, tokens[0]).status_code == 400
-        assert record_token(c, tokens[-1]).json() == {"recorded": 1}
+
+        def prepare(ids: list[int]):
+            return c.post(
+                "/api/manual-mail/prepare",
+                headers=HEADERS,
+                json={"ids": ids, "limit": 10},
+            )
+
+        def discard(token: str):
+            return c.post(
+                "/api/manual-mail/discard", headers=HEADERS, json={"token": token}
+            )
+
+        first = prepare_token(c, [1])
+        again = prepare([1, 2])
+        assert again.status_code == 400
+        assert "attend déjà" in again.json()["error"]
+        assert discard(first).json() == {"discarded": True}
+        assert discard(first).json() == {"discarded": False}
+        assert record_token(c, first).status_code == 400
+        tokens = [prepare_token(c, [i]) for i in range(1, MAX_PENDING + 1)]
+        refused = prepare([MAX_PENDING + 1])
+        assert refused.status_code == 400
+        assert "Trop de messages" in refused.json()["error"]
+        # Nothing was evicted: every pending message can still be recorded.
+        assert all(record_token(c, t).json() == {"recorded": 1} for t in tokens)
+        assert prepare([MAX_PENDING + 1]).status_code == 200
 
 
-def test_recipient_cap_matches_proton_free_hourly_limit(tmp_path: Path) -> None:
+def test_per_message_recipient_cap_is_50(tmp_path: Path) -> None:
+    """A cap per message, aligned on Proton Free's hourly limit; the hourly
+    rate itself is not enforced (#30 review)."""
     from backend.manual_mail import MAX_RECIPIENTS
 
     assert MAX_RECIPIENTS == 50
@@ -267,4 +297,10 @@ def test_recipient_cap_matches_proton_free_hourly_limit(tmp_path: Path) -> None:
 
         assert prepare(ids[:MAX_RECIPIENTS], MAX_RECIPIENTS) == 200
         assert prepare(ids, MAX_RECIPIENTS + 1) == 400
+        too_many = c.post(
+            "/api/manual-mail/prepare",
+            headers=HEADERS,
+            json={"ids": ids, "limit": MAX_RECIPIENTS},
+        ).json()["error"]
+        assert too_many.startswith("50 destinataires au plus")
         assert prepare(ids[:1], MAX_RECIPIENTS + 1) == 400

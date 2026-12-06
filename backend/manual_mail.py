@@ -27,9 +27,15 @@ PHONE_BODY = (
 
 class Selection(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    ids: list[StrictInt] = Field(min_length=1, max_length=MAX_RECIPIENTS)
+    # Bounded input; the 50-recipient cap itself is checked with a clear message.
+    ids: list[StrictInt] = Field(min_length=1, max_length=1000)
     limit: StrictInt = Field(ge=1, le=MAX_RECIPIENTS)
     include_phone: bool = False
+
+
+class Discard(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    token: str = Field(min_length=20, max_length=100)
 
 
 class Confirmation(BaseModel):
@@ -54,12 +60,26 @@ def mail_router(storage: SecureStorage) -> APIRouter:
         try:
             selection = await payload(request, Selection)
             ids = selection.ids
+            if len(ids) > MAX_RECIPIENTS:
+                raise ValueError(
+                    "50 destinataires au plus par message ; réduisez la sélection."
+                )
             if (
                 any(i <= 0 for i in ids)
                 or len(set(ids)) != len(ids)
                 or len(ids) > selection.limit
             ):
                 raise ValueError("Sélection ou limite invalide.")
+            now = time.monotonic()
+            forget_expired(now)
+            # One pending message per address: a second preparation would send
+            # a duplicate welcome that only one record could cover (#13 review).
+            pending = {key for _, keys in issued.values() for key in keys}
+            if len(issued) >= MAX_PENDING:
+                raise ValueError(
+                    "Trop de messages préparés en attente ; "
+                    "enregistrez-les ou abandonnez-les."
+                )
             with storage.open() as connection:
                 migrate(connection)
                 results = []
@@ -83,16 +103,17 @@ def mail_router(storage: SecureStorage) -> APIRouter:
                         raise ValueError(
                             "Sélection périmée, non autorisée ou déjà accueillie."
                         )
+                    if record[0] in pending:
+                        raise ValueError(
+                            "Un message préparé attend déjà pour ce contact ; "
+                            "enregistrez-le ou abandonnez-le."
+                        )
                     if selection.include_phone and record[2].strip():
                         raise ValueError(
                             "La clause téléphone exige des contacts sans téléphone."
                         )
                     results.append((contact_id, record))
                 token = secrets.token_urlsafe(32)
-                now = time.monotonic()
-                forget_expired(now)
-                while len(issued) >= MAX_PENDING:
-                    del issued[next(iter(issued))]
                 issued[token] = (
                     now + TOKEN_LIFETIME,
                     tuple(record[0] for _, record in results),
@@ -117,6 +138,15 @@ def mail_router(storage: SecureStorage) -> APIRouter:
                 {"error": "Stockage indisponible." if status == 503 else str(exc)},
                 status_code=status,
             )
+
+    @router.post("/api/manual-mail/discard")
+    async def discard(request: Request) -> JSONResponse:
+        """Release a prepared message the user decided not to send."""
+        try:
+            body = await payload(request, Discard)
+        except ValueError as exc:
+            return JSONResponse({"error": str(exc)}, status_code=400)
+        return JSONResponse({"discarded": issued.pop(body.token, None) is not None})
 
     @router.post("/api/manual-mail/record")
     async def record(request: Request) -> JSONResponse:

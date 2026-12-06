@@ -10,16 +10,19 @@
 
 import os
 import threading
+import time
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from test_csv_import import csv_bytes
 from test_import_status import upload
 from test_imports import row, workbook
-from test_inbox import confirm, make, preview, scan
+from test_inbox import confirm, history_rows, make, preview, scan
 from test_maintenance import restore, take_backup
 
-from backend.inbox import Inbox
+from backend.inbox import TOKEN_LIFETIME, Inbox
+from backend.secure_storage import SecureStorage, StorageUnavailable
 
 STATUS = "/api/import/status"
 
@@ -114,3 +117,78 @@ def test_status_and_list_follow_uploads_and_restores_without_a_scan(
         token = preview(client, "a.xlsx")["token"]
         assert confirm(client, "a.xlsx", token).status_code == 200
         assert client.get(STATUS).json()["inbox"]["already_imported"] == 1
+
+
+# Tests the #20 review found missing (synthetic data only).
+
+
+def test_expired_preview_token_is_refused(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    inbox, client, _ = make(tmp_path)
+    (inbox / "a.csv").write_bytes(csv_bytes([row()]))
+    with client:
+        scan(client)
+        token = preview(client, "a.csv")["token"]
+        later = time.monotonic() + TOKEN_LIFETIME + 1
+        # Only the inbox module's clock moves; time.monotonic itself is untouched.
+        clock = SimpleNamespace(monotonic=lambda: later, time=time.time)
+        monkeypatch.setattr("backend.inbox.time", clock)
+        response = confirm(client, "a.csv", token)
+        assert client.get("/api/contacts").json()["contacts"] == []
+    assert response.status_code == 400
+    assert "expirée" in response.json()["error"]
+
+
+def test_path_names_are_refused_even_if_listed(tmp_path: Path) -> None:
+    folder = tmp_path / "inbox"
+    folder.mkdir()
+    (tmp_path / "outside.csv").write_bytes(csv_bytes([row()]))
+    inbox = Inbox(folder, storage=None)  # type: ignore[arg-type]
+    inbox.files = {"../outside.csv": {"status": "valid"}}
+    with pytest.raises(ValueError, match="introuvable"):
+        inbox.read("../outside.csv")
+
+
+def test_symlink_swapped_in_after_scan_is_not_followed(tmp_path: Path) -> None:
+    inbox, client, _ = make(tmp_path)
+    (tmp_path / "outside.csv").write_bytes(csv_bytes([row("outside@example.test")]))
+    (inbox / "a.csv").write_bytes(csv_bytes([row()]))
+    with client:
+        scan(client)
+        (inbox / "a.csv").unlink()
+        os.symlink(tmp_path / "outside.csv", inbox / "a.csv")
+        assert preview(client, "a.csv") == {"error": "Fichier illisible."}
+
+
+def test_storage_outage_at_confirm_keeps_the_token(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    inbox, client, storage = make(tmp_path)
+    (inbox / "a.csv").write_bytes(csv_bytes([row()]))
+    with client:
+        scan(client)
+        token = preview(client, "a.csv")["token"]
+        with monkeypatch.context() as patch:
+
+            def unavailable(*args, **kwargs):
+                raise StorageUnavailable
+
+            patch.setattr(SecureStorage, "open", unavailable)
+            assert confirm(client, "a.csv", token).status_code == 503
+        assert confirm(client, "a.csv", token).status_code == 200
+    assert history_rows(storage) == 1
+
+
+def test_import_counts_are_distinct_files_under_their_latest_source(
+    tmp_path: Path,
+) -> None:
+    """#22 review: the counts are files, not import events (labels say so)."""
+    inbox, client, _ = make(tmp_path)
+    data = workbook([row()])
+    (inbox / "a.xlsx").write_bytes(data)
+    with client:
+        upload(client, data)
+        scan(client)
+        imports = client.get(STATUS).json()["imports"]
+    assert imports == {"total": 1, "upload": 1, "inbox": 0}

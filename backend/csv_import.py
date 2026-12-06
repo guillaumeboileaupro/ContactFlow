@@ -68,24 +68,36 @@ def parse_csv_report(
         header = next(reader)
         if len(header) > MAX_COLUMNS:
             raise ImportErrorDetail("Nombre de colonnes invalide.")
+        # A trailing delimiter is not an untitled column: drop empty titles at
+        # the end. Values under them must stay empty (checked below).
+        while len(header) > len(HEADERS) and not header[-1].strip():
+            header.pop()
         warnings = check_header(header)
-        for number, fields in enumerate(reader, start=2):
-            if number > MAX_ROWS + 1:
+        records = 1
+        while True:
+            line = reader.line_num + 1  # first physical line of the record
+            fields = next(reader, None)
+            if fields is None:
+                break
+            records += 1
+            if records > MAX_ROWS + 1:
                 raise ImportErrorDetail("Trop de lignes.")
             if not any(field.strip() for field in fields):
                 continue
             values = fields[: len(HEADERS)]
+            # Ignored columns are never read, so only the nine values are
+            # length-checked, as for XLSX.
             if (
                 len(values) < len(HEADERS)
                 or any(f.strip() for f in fields[len(header) :])
-                or any(len(f) > MAX_FIELD for f in fields)
+                or any(len(f) > MAX_FIELD for f in values)
             ):
                 errors.append(
-                    f"Ligne {number} : "
+                    f"Ligne {line} : "
                     "nombre de champs ou longueur invalide."
                 )
                 continue
-            checked, error = check_values(number, values)
+            checked, error = check_values(line, values)
             if checked is None:
                 errors.append(error)
             else:
