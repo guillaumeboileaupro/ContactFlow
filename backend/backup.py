@@ -2,12 +2,13 @@
 
 import secrets
 import sqlite3
+from datetime import datetime
 
 from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.kdf.scrypt import Scrypt
 
-from backend.imports import SCHEMA_VERSION, migrate
+from backend.imports import EMAIL, SCHEMA_VERSION, migrate
 from backend.retention import (
     email_hash,
     erase_contact,
@@ -77,6 +78,33 @@ def _schema(connection: sqlite3.Connection) -> set[tuple[str, str, str | None]]:
     )
 
 
+def _aware_iso(value: object) -> bool:
+    try:
+        return datetime.fromisoformat(value).utcoffset() is not None  # type: ignore[arg-type]
+    except (TypeError, ValueError):
+        return False
+
+
+def _content_is_consistent(connection: sqlite3.Connection) -> bool:
+    """Values a valid import could have produced; the schema alone is not enough.
+
+    A crafted backup must not make an opted-out contact eligible again, nor
+    store values that break the contact list once restored (#8 review).
+    """
+    if connection.execute(
+        "SELECT 1 FROM contacts WHERE opted_out NOT IN (0, 1) "
+        "OR eligible NOT IN (0, 1) OR (opted_out = 1 AND eligible = 1) LIMIT 1"
+    ).fetchone():
+        return False
+    for (key,) in connection.execute("SELECT email_key FROM contacts"):
+        if not isinstance(key, str) or not EMAIL.fullmatch(key):
+            return False
+    for (stamp,) in connection.execute("SELECT registered_at FROM contact_history"):
+        if not _aware_iso(stamp):
+            return False
+    return True
+
+
 def load_backup(plain: bytes) -> sqlite3.Connection:
     """Open a decrypted image, accepting only this application's own schema."""
     connection = sqlite3.connect(":memory:")
@@ -99,7 +127,9 @@ def load_backup(plain: bytes) -> sqlite3.Connection:
             reference.close()
         if _schema(connection) != expected:
             raise BackupError("Structure de sauvegarde non prise en charge.")
-        if connection.execute("PRAGMA foreign_key_check").fetchall():
+        if connection.execute("PRAGMA foreign_key_check").fetchall() or not (
+            _content_is_consistent(connection)
+        ):
             raise BackupError("Sauvegarde incohérente.")
     except sqlite3.Error:
         connection.close()

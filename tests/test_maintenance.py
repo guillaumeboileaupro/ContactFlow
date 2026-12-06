@@ -2,6 +2,7 @@ import base64
 import sqlite3
 from pathlib import Path
 
+import pytest
 from fastapi.testclient import TestClient
 from test_imports import row
 from test_manual_mail import HEADERS, add_rows
@@ -159,6 +160,33 @@ def test_restore_rejects_foreign_schema_objects(tmp_path: Path) -> None:
         for image in (with_trigger, future, b"SQLite format 3\x00garbage"):
             response = restore(client, encrypt_backup(image, PASS))
             assert response.status_code == 400
+
+
+@pytest.mark.parametrize(
+    "tamper",
+    [
+        "UPDATE contacts SET opted_out = 1, eligible = 1",
+        "UPDATE contacts SET email_key = 'not an address'",
+        "UPDATE contact_history SET registered_at = 'x'",
+        "UPDATE contact_history SET registered_at = '2025-01-01T00:00:00'",
+    ],
+)
+def test_restore_rejects_inconsistent_content(tmp_path: Path, tamper: str) -> None:
+    """#8 review: a crafted backup with a valid schema used to restore an
+    opted-out contact as eligible, or break the contact list (500)."""
+    storage, client = app_client(tmp_path, "source")
+    add_rows(storage, [row()])
+    with storage.open(write=True) as connection:
+        migrate(connection)
+        with connection:
+            connection.execute(tamper)
+        image = connection.serialize()
+    _, target = app_client(tmp_path, "main")
+    with target:
+        response = restore(target, encrypt_backup(image, PASS))
+        assert response.status_code == 400
+        assert response.json() == {"error": "Sauvegarde incohérente."}
+        assert target.get("/api/contacts").json()["contacts"] == []
 
 
 def test_delete_erases_contact_and_keeps_suppression(tmp_path: Path) -> None:

@@ -324,15 +324,24 @@ def save_import(
     """Apply rows atomically; return how many contacts were new, changed, unchanged.
 
     Idempotent: a row identical to the contact's latest history adds nothing.
+    Several rows for one address (case variants) all count for consent: one
+    refusal or opt-out wins. Only the last of them is compared with and added
+    to the history, and the contact is counted once, so importing the same
+    file again changes nothing.
     """
     denied = {row["email_key"] for row in rows if row[HEADERS[8]] != "Oui"}
+    last = {row["email_key"]: index for index, row in enumerate(rows)}
+    existed = {
+        key
+        for key in last
+        if connection.execute(
+            "SELECT 1 FROM contacts WHERE email_key = ?", (key,)
+        ).fetchone()
+    }
     counts = {"new": 0, "changed": 0, "unchanged": 0}
     with connection:
-        for row in rows:
+        for index, row in enumerate(rows):
             key = row["email_key"]
-            existed = connection.execute(
-                "SELECT 1 FROM contacts WHERE email_key = ?", (key,)
-            ).fetchone()
             consent = row[HEADERS[8]].strip().casefold()
             yes = key not in denied
             opted_out = consent == "non"
@@ -348,6 +357,8 @@ def save_import(
                 "SELECT id FROM contacts WHERE email_key = ?", (key,)
             ).fetchone()[0]
             apply_suppression(connection, contact_id, key)
+            if index != last[key]:
+                continue
             values = tuple(row[header] for header in HEADERS)
             latest = connection.execute(
                 "SELECT statut, pseudo, nom, prenom, email, telephone, adresse, "
@@ -358,7 +369,7 @@ def save_import(
             if latest == values:
                 counts["unchanged"] += 1
                 continue
-            counts["changed" if existed else "new"] += 1
+            counts["changed" if key in existed else "new"] += 1
             connection.execute(
                 "INSERT INTO contact_history (contact_id, statut, pseudo, nom, "
                 "prenom, email, telephone, adresse, registered_at, consent) "

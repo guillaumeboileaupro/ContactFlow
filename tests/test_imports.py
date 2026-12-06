@@ -66,7 +66,46 @@ def test_history_duplicate_and_persistent_optout():
     assert connection.execute(
         "SELECT opted_out, eligible FROM contacts"
     ).fetchall() == [(1, 0)]
-    assert connection.execute("SELECT count(*) FROM contact_history").fetchone()[0] == 3
+    # One history row for the two case variants of the first file (the last
+    # one), one for the later, different row.
+    assert connection.execute("SELECT count(*) FROM contact_history").fetchone()[0] == 2
+
+
+def test_in_file_duplicates_are_idempotent_on_reimport():
+    """#16 review: re-importing a file holding one address twice used to add
+    two history rows and count them as changed on every import."""
+    connection = sqlite3.connect(":memory:")
+    migrate(connection)
+    rows, errors = parse_workbook(
+        workbook([row("Demo@Example.test"), row("demo@example.test", consent="Non")])
+    )
+    assert not errors
+    assert save_import(connection, rows) == {"new": 1, "changed": 0, "unchanged": 0}
+    for _ in range(2):
+        assert save_import(connection, rows) == {
+            "new": 0,
+            "changed": 0,
+            "unchanged": 1,
+        }
+    history = connection.execute(
+        "SELECT email, consent FROM contact_history"
+    ).fetchall()
+    assert history == [("demo@example.test", "Non")]
+    assert connection.execute(
+        "SELECT opted_out, eligible FROM contacts"
+    ).fetchall() == [(1, 0)]
+
+
+def test_refusal_anywhere_in_the_file_wins_over_a_later_yes():
+    connection = sqlite3.connect(":memory:")
+    migrate(connection)
+    rows, _ = parse_workbook(
+        workbook([row("demo@example.test", consent="Non"), row("Demo@Example.test")])
+    )
+    save_import(connection, rows)
+    assert connection.execute(
+        "SELECT opted_out, eligible FROM contacts"
+    ).fetchall() == [(1, 0)]
 
 
 def test_preview_requires_same_origin_and_confirmation(tmp_path):
