@@ -60,7 +60,7 @@ La PR #9 a été fusionnée le 28 novembre 2026 (`a0d4a3e`) sans revue indépend
 
 Les tâches T01 à T06 sont fusionnées. Restent ouverts :
 - la [checklist de recette manuelle](docs/MANUAL_TESTS.md), non exécutée : aucun parcours n’a été vérifié dans un navigateur réel ;
-- une revue indépendante a posteriori des PR #8, #9, #11, #13, #15, #16, #18, #20, #22, #24, #26, #28 et #30 : faite le 29 novembre 2026 par des agents Claude distincts (voir « Revues a posteriori »), sans remplacer la revue Codex ; les correctifs #32, #34, #36, #37 et #38 n’ont encore aucune revue ;
+- une revue indépendante a posteriori des PR #8, #9, #11, #13, #15, #16, #18, #20, #22, #24, #26, #28 et #30 : faite le 29 novembre 2026 par des agents Claude distincts (voir « Revues a posteriori »), sans remplacer la revue Codex ; les correctifs #32, #34, #36, #37, #38 et #40 n’ont encore aucune revue ;
 - l’import du fichier de référence comportant une colonne supplémentaire, à vérifier par l’utilisateur ;
 - la vérification dans un navigateur des lignes M07 et M07b de la checklist, ajoutées avec le correctif P3.
 
@@ -232,7 +232,7 @@ Décision humaine (29 novembre 2026) : T11 est attribuée à Claude Code. Vérif
 - Conclusion : le flux manuel est conservé, comme l’exigent `AGENTS.md`, R08 et R17.
 - Modification : la note sur la limite de destinataires rappelle ces plafonds, en français et en anglais. La limite par défaut, 50, correspond déjà au plafond horaire.
 
-Décision humaine (29 novembre 2026) : le plafond du serveur passe de 500 à 50 destinataires (`MAX_RECIPIENTS`) et le champ de l’interface est borné de 1 à 50. Test de régression `test_recipient_cap_matches_proton_free_hourly_limit` : 50 destinataires acceptés, 51 refusés. PR #30 fusionnée le 29 novembre 2026 (`c7b6d28`) sans revue indépendante, sur autorisation humaine explicite ; CI verte sur `904aa3d`, avec 117 tests.
+Décision humaine (29 novembre 2026) : le plafond du serveur passe de 500 à 50 destinataires (`MAX_RECIPIENTS`) et le champ de l’interface est borné de 1 à 50. Test de régression `test_recipient_cap_matches_proton_free_hourly_limit` (renommé `test_per_message_recipient_cap_is_50` par #40) : 50 destinataires acceptés, 51 refusés. PR #30 fusionnée le 29 novembre 2026 (`c7b6d28`) sans revue indépendante, sur autorisation humaine explicite ; CI verte sur `904aa3d`, avec 117 tests.
 
 Non vérifié : comportement réel d’un compte Proton (aucun accès à un compte, à juste titre). Résultats locaux : 116 tests Python (dont le test de couverture des traductions) et build Angular réussis. PR #28 fusionnée le 29 novembre 2026 (`1b47c8a`) sans revue indépendante, sur autorisation humaine explicite ; CI verte sur `57f77ec`.
 
@@ -250,7 +250,7 @@ Quatre agents Claude au contexte vierge, distincts de l’auteur mais du même m
   - #24 : un type inattendu arrête le serveur MCP ; la garantie « aucun nom de fichier » est surévaluée ; la version 2025-03-26 est annoncée sans prise en charge des lots.
 - P3 relevé sur #8, proposé en P2 : une restauration accepte un contact à la fois désinscrit et éligible (sauvegarde fabriquée, phrase secrète requise).
 
-Tous les P2 sont corrigés : #13 par #32, #15, #16 et #8 par #36, #20 et #22 par #37, #24 par #38 (voir les sections ci-dessous). Reste le nettoyage des P3, environ 2 à 3 h.
+Tous les P2 sont corrigés : #13 par #32, #15, #16 et #8 par #36, #20 et #22 par #37, #24 par #38 (voir les sections ci-dessous). Les P3 sont corrigés par #40.
 
 ## Correctif #32 · enregistrement des accueils envoyés
 
@@ -293,3 +293,24 @@ Tests de régression, tous en échec sur le code précédent. Étape Docker `tes
 - Limite : toujours pas vérifié avec un vrai client MCP (ligne M15).
 
 15 nouveaux cas de test, tous en échec sur le code précédent. 152 tests Python, Ruff et Bandit réussis localement. Temps mesuré : 2 min. PR #38 fusionnée le 6 décembre 2026 (`11ad081`) sans revue indépendante, sur autorisation humaine explicite ; CI verte sur `3e465a4`.
+
+PR docs #39 fusionnée le 6 décembre 2026 (`32f6b12`).
+
+## Correctif #40 · points P3 des revues a posteriori
+
+- **Import CSV (#15) :** « Ligne N » désigne la première ligne physique de l’enregistrement. Seules les neuf valeurs lues sont soumises à la limite de longueur. Un séparateur final dans l’en-tête n’est plus une colonne sans titre, mais une valeur placée sous ce titre vide reste refusée.
+- **Boîte de dépôt (#20, #22) :** tests ajoutés pour un jeton expiré, un nom contenant `../`, un lien symbolique substitué après l’analyse et un stockage indisponible à la confirmation. Les compteurs sont libellés « fichiers distincts importés », classés selon la source de leur dernier import.
+- **Compose :** sans `HOME` ni `CONTACTFLOW_INBOX_DIR`, Compose s’arrête avec un message au lieu de monter `/ContactFlow-inbox`.
+- **Accessibilité (#9) :** la bordure du bouton de suppression atteint un contraste de 3:1 dans les deux thèmes, et la paire est testée. Aucune traduction ne peut être vide. Les 15 zones d’annonce restent dans la page ; seul leur contenu change.
+- **Sauvegarde (#8) :** scrypt s’exécute hors de la boucle d’événements, à la sauvegarde comme à la restauration.
+- **Message d’accueil (#13, #30) :**
+  - un contact ne peut figurer que dans un seul message en attente ;
+  - « Abandonner ce message » libère le verrou côté serveur (`POST /api/manual-mail/discard`) ;
+  - au-delà de 20 messages en attente, une nouvelle préparation est refusée au lieu d’évincer la plus ancienne ;
+  - au-delà de 50 destinataires, le message d’erreur est explicite ;
+  - le plafond de 50 est documenté comme une limite par message : le rythme horaire n’est pas contrôlé.
+- **Documentation Proton (#28) :** l’attente d’une heure et le blocage anti-spam discrétionnaire de 48 heures sont distingués. L’absence d’API publique d’envoi cite les pages consultées.
+- **Changement de comportement :** après un rechargement de la page, les contacts du message préparé restent verrouillés jusqu’à l’expiration de la préparation (30 minutes).
+- **Non vérifié :** les annonces avec une vraie technologie d’assistance.
+
+Les tests des correctifs échouent sur le code précédent ; les tests ajoutés sur la boîte de dépôt couvrent un comportement existant. 163 tests Python ; étape Docker `test` (pytest, Ruff, Bandit) et build Angular réussis. Temps mesuré : 12 min. PR #40 fusionnée le 6 décembre 2026 (`238a741`) sans revue indépendante, sur autorisation humaine explicite ; CI verte sur `444f07c`.
