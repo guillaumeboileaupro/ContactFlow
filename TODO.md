@@ -60,7 +60,7 @@ La PR #9 a été fusionnée le 28 novembre 2026 (`a0d4a3e`) sans revue indépend
 
 Les tâches T01 à T06 sont fusionnées. Restent ouverts :
 - la [checklist de recette manuelle](docs/MANUAL_TESTS.md), non exécutée : aucun parcours n’a été vérifié dans un navigateur réel ;
-- une revue indépendante a posteriori des PR #8, #9, #11, #13, #15, #16, #18, #20, #22, #24, #26, #28 et #30 : faite le 29 novembre 2026 par des agents Claude distincts (voir « Revues a posteriori »), sans remplacer la revue Codex ; #32 reste à relire ;
+- une revue indépendante a posteriori des PR #8, #9, #11, #13, #15, #16, #18, #20, #22, #24, #26, #28 et #30 : faite le 29 novembre 2026 par des agents Claude distincts (voir « Revues a posteriori »), sans remplacer la revue Codex ; les correctifs #32, #34, #36, #37 et #38 n’ont encore aucune revue ;
 - l’import du fichier de référence comportant une colonne supplémentaire, à vérifier par l’utilisateur ;
 - la vérification dans un navigateur des lignes M07 et M07b de la checklist, ajoutées avec le correctif P3.
 
@@ -250,11 +250,7 @@ Quatre agents Claude au contexte vierge, distincts de l’auteur mais du même m
   - #24 : un type inattendu arrête le serveur MCP ; la garantie « aucun nom de fichier » est surévaluée ; la version 2025-03-26 est annoncée sans prise en charge des lots.
 - P3 relevé sur #8, proposé en P2 : une restauration accepte un contact à la fois désinscrit et éligible (sauvegarde fabriquée, phrase secrète requise).
 
-Correctifs restants, une branche chacun :
-- `fix/import-idempotence` (#16, #15, #8), environ 2 h ;
-- `fix/inbox-fifo-status` (#20, #22), environ 1 h 45 ;
-- `fix/mcp-robustness` (#24), environ 1 h ;
-- nettoyage des P3, environ 2 à 3 h.
+Tous les P2 sont corrigés : #13 par #32, #15, #16 et #8 par #36, #20 et #22 par #37, #24 par #38 (voir les sections ci-dessous). Reste le nettoyage des P3, environ 2 à 3 h.
 
 ## Correctif #32 · enregistrement des accueils envoyés
 
@@ -264,3 +260,36 @@ Correctifs restants, une branche chacun :
 - Limites : un rechargement de la page perd encore le message préparé ; le comportement à l’écran n’a été vérifié que par lecture du code.
 
 Résultats : étape Docker `test` verte (122 tests, Ruff, Bandit) et build Angular réussi. Temps mesuré : 5 min 37 s. PR #32 fusionnée le 2 décembre 2026 (`296fd26`) sans revue indépendante, sur autorisation humaine explicite ; CI verte sur la tête de branche.
+
+PR docs #33 fusionnée le 6 décembre 2026 (`879b6bd`).
+
+## Correctif #34 · audit npm et image d’exécution
+
+- La CI de #33 échouait à l’audit npm (`--audit-level=high`) : `cross-spawn` 7.0.6 (critique) et `tar` 7.5.23 (élevé). `cross-spawn` passe en 7.1.2 et `tar` est forcé en 8.1.0 par `overrides` dans `frontend/package.json`, car même le dernier `pacote` exige `tar` ^7. Le seuil d’audit n’a pas été abaissé.
+- Restent 10 alertes modérées (`glob`, `minimatch`), qui demandent Angular CLI 22.
+- Le scan Trivy de l’image a ensuite relevé 7 vulnérabilités élevées dans Alpine (`busybox`, `ssl_client`, OpenSSL). Le Dockerfile installe les versions corrigées ; ces versions épinglées sont à retirer quand l’image de base sera reconstruite.
+
+Temps mesuré : 4 min 19 s pour la partie npm (partie Trivy non chronométrée). PR #34 fusionnée le 2 décembre 2026 (`b1087dc`) sans revue indépendante, sur autorisation humaine explicite ; CI verte sur `cf037d1`.
+
+## Correctif #36 · idempotence des imports et contenu des sauvegardes
+
+- Revue de #16 : pour une adresse présente plusieurs fois dans un même fichier, seule la dernière ligne entre dans l’historique et le contact n’est compté qu’une fois. Un refus n’importe où dans le fichier l’emporte. Réimporter le même fichier ne change plus rien.
+- Revue de #15 : le test de liaison du jeton au type de fichier échoue désormais si cette liaison est retirée.
+- Revue de #8 : une restauration refuse un contenu incohérent (contact désinscrit mais éligible, adresse invalide, date sans fuseau) avec « Sauvegarde incohérente. ».
+
+Tests de régression, tous en échec sur le code précédent. Étape Docker `test` : 128 tests, Ruff et Bandit. Temps mesuré : 3 min 33 s. PR #36 fusionnée le 6 décembre 2026 (`899555a`) sans revue indépendante, sur autorisation humaine explicite ; CI verte sur `d409c51`.
+
+## Correctif #37 · fichiers spéciaux et état de la boîte de dépôt
+
+- Revue de #20 : un fichier qui n’est pas un fichier ordinaire (FIFO, périphérique) est refusé immédiatement, sans bloquer ; la lecture se fait hors de la boucle d’événements. Le cache d’analyse tient compte de l’inode et de la date de changement : un fichier réécrit sur place, même avec sa date de modification restaurée, est réanalysé.
+- Revue de #22 : l’état « déjà importé » est recalculé à chaque consultation de l’état et de la liste, donc juste après un envoi de fichier, une restauration ou une suppression.
+
+4 tests de régression, tous en échec sur le code précédent (le test FIFO bloque). Étape Docker `test` : 132 tests, Ruff et Bandit. Temps mesuré : 7 min 39 s. PR #37 fusionnée le 6 décembre 2026 (`2f642cd`) sans revue indépendante, sur autorisation humaine explicite ; CI verte sur `e78f442`.
+
+## Correctif #38 · robustesse du serveur MCP
+
+- Revue de #24 : une valeur de type inattendu renvoyée par l’API devient `null` au lieu d’arrêter le serveur. Les dates ne passent que si elles sont au format ISO 8601 strict, donc aucun texte libre (nom de fichier, adresse) ne peut sortir. La révision 2025-03-26 n’est plus proposée, car elle impose les lots JSON-RPC.
+- Points P3 traités : réponses du client ignorées ; `id` nul ou booléen et méthode absente refusés ; lignes limitées à 64 Kio ; port, paramètres et identifiant vérifiés au démarrage ; refus d’un certificat auto-signé documenté.
+- Limite : toujours pas vérifié avec un vrai client MCP (ligne M15).
+
+15 nouveaux cas de test, tous en échec sur le code précédent. 152 tests Python, Ruff et Bandit réussis localement. Temps mesuré : 2 min. PR #38 fusionnée le 6 décembre 2026 (`11ad081`) sans revue indépendante, sur autorisation humaine explicite ; CI verte sur `3e465a4`.
