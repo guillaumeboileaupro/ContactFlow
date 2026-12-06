@@ -1,5 +1,6 @@
 """Same-origin endpoints for encrypted backup, restore and contact deletion."""
 
+import asyncio
 import base64
 import binascii
 import sqlite3
@@ -65,8 +66,11 @@ def maintenance_router(storage: SecureStorage) -> APIRouter:
         except (ValueError, StorageUnavailable) as exc:
             return error(exc)
         stamp = datetime.now(UTC).strftime("%Y%m%d-%H%M%S")
+        # scrypt (about 128 MiB, CPU-bound) runs in a worker thread so the event
+        # loop keeps serving other requests (#8 review).
+        sealed = await asyncio.to_thread(encrypt_backup, plain, body.passphrase)
         return Response(
-            encrypt_backup(plain, body.passphrase),
+            sealed,
             media_type="application/octet-stream",
             headers={
                 "Cache-Control": "no-store",
@@ -85,7 +89,10 @@ def maintenance_router(storage: SecureStorage) -> APIRouter:
                 blob = base64.b64decode(body.backup, validate=True)
             except binascii.Error:
                 raise ValueError("Fichier de sauvegarde invalide.") from None
-            restored = load_backup(decrypt_backup(blob, body.passphrase))
+            # Only scrypt leaves the event loop: the SQLite connection built by
+            # load_backup must stay in the thread that uses it.
+            plain = await asyncio.to_thread(decrypt_backup, blob, body.passphrase)
+            restored = load_backup(plain)
             with storage.open(write=True) as connection:
                 migrate(connection)
                 merge_current(connection, restored)

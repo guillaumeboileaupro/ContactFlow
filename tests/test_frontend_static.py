@@ -94,6 +94,22 @@ def test_french_and_english_catalogues_have_the_same_keys() -> None:
     assert used <= set(keys("fr")), sorted(used - set(keys("fr")))
 
 
+def test_no_translation_is_empty() -> None:
+    """#9 review: an empty value passed the catalogue test unnoticed."""
+    empty = re.findall(r"^\s{2}(\w+):\s*(?:''|\"\"|``)\s*,", I18N, re.MULTILINE)
+    assert not empty, empty
+
+
+def test_live_regions_exist_before_their_content() -> None:
+    """#9 review: a live region created together with its message is often not
+    announced; the container stays in the page and only its content changes."""
+    created_with_content = re.findall(
+        r"@if \([^{]*\) \{ <\w+ role=\"(?:alert|status)\"", MAIN
+    )
+    assert not created_with_content, created_with_content
+    assert MAIN.count('role="alert" class="live"') >= 8
+
+
 def palette(selector: str) -> dict[str, str]:
     block = re.search(re.escape(selector) + r"\{(--[^}]+)\}", MAIN)
     assert block, selector
@@ -121,7 +137,12 @@ TEXT_PAIRS = [
     ("badge-text", "badge"), ("allowed-text", "allowed"),
     ("warning-text", "warning-bg"),
 ]
-UI_PAIRS = [("field-border", "surface"), ("focus", "surface"), ("focus", "bg")]
+UI_PAIRS = [
+    ("field-border", "surface"),
+    ("focus", "surface"),
+    ("focus", "bg"),
+    ("danger-border", "surface"),  # #9 review: the delete button outline
+]
 
 
 def test_light_and_dark_themes_meet_wcag_aa_contrast() -> None:

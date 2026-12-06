@@ -44,7 +44,7 @@ Files are dropped by hand in a local inbox folder (`~/ContactFlow-inbox` by defa
 
 ## Import status (T13)
 
-`GET /api/import/status` returns aggregates only: storage availability, the number of recorded imports by source, the last successful import and the last inbox import (date in UTC with offset, format, source, row count), and for the inbox the date of the last scan, a folder error flag, file counts by status, pending row errors, files awaiting confirmation and files already imported. It never returns a file name, a digest or a contact value, so it can back a future local read-only status tool (T10).
+`GET /api/import/status` returns aggregates only: storage availability, the number of distinct files imported (identified by content digest), each counted once under the source of its latest import, the last successful import and the last inbox import (date in UTC with offset, format, source, row count), and for the inbox the date of the last scan, a folder error flag, file counts by status, pending row errors, files awaiting confirmation and files already imported. It never returns a file name, a digest or a contact value, so it can back a future local read-only status tool (T10).
 
 ## Local MCP status server · prototype (T10)
 
@@ -52,4 +52,4 @@ Files are dropped by hand in a local inbox folder (`~/ContactFlow-inbox` by defa
 
 ## Recipient cap (R17, T11)
 
-A prepared message has at most 50 recipients (`MAX_RECIPIENTS`), the hourly sending limit of Proton Mail Free, where each Bcc recipient counts as one send. The per-message limit stays configurable from 1 to 50; the server rejects any preparation above it.
+A prepared message has at most 50 recipients (`MAX_RECIPIENTS`), matching the hourly sending limit of Proton Mail Free, where each Bcc recipient counts as one send. This is a per-message cap only: the hourly rate is not enforced, so several 50-recipient messages within one hour are accepted, and staying under the limit is up to the user. The per-message limit stays configurable from 1 to 50; the server rejects any preparation above it with an explicit message.

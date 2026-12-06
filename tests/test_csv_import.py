@@ -145,3 +145,37 @@ def test_csv_preview_confirm_keeps_opt_out_and_binds_type(tmp_path) -> None:
             content=b"x",
             headers=ORIGIN | {"content-type": "application/vnd.ms-excel"},
         ).status_code == 400
+
+
+# Regression tests for the P3 points of the #15 review (synthetic data only).
+
+
+def test_errors_name_the_physical_line_after_a_multiline_field() -> None:
+    multiline = row()
+    multiline[6] = "1 rue A\nbâtiment B\nescalier C"  # lines 2 to 4
+    bad_date = row("second@example.test")
+    bad_date[7] = "2025-12-09"  # line 5, third record
+    _, errors, _ = parse_csv_report(csv_bytes([multiline, bad_date]))
+    assert errors == ["Ligne 5 : date ISO avec fuseau requise."]
+
+
+def test_long_values_in_ignored_columns_are_not_read() -> None:
+    data = csv_bytes([row() + ["x" * 5000]], headers=(*HEADERS, "Notes"))
+    rows, errors, warnings = parse_csv_report(data)
+    assert (len(rows), errors) == (1, [])
+    assert len(warnings) == 1
+    too_long = row()
+    too_long[6] = "x" * 5000
+    assert parse_csv_report(csv_bytes([too_long]))[1] == [
+        "Ligne 2 : nombre de champs ou longueur invalide."
+    ]
+
+
+def test_trailing_delimiter_is_not_an_untitled_column() -> None:
+    data = csv_bytes([row() + [""]], headers=(*HEADERS, ""))
+    assert parse_csv_report(data) == (parse_csv_report(csv_bytes([row()]))[0], [], [])
+    # A value under the dropped empty title is still refused, not read.
+    filled = csv_bytes([row() + ["hidden"]], headers=(*HEADERS, ""))
+    assert parse_csv_report(filled)[1] == [
+        "Ligne 2 : nombre de champs ou longueur invalide."
+    ]

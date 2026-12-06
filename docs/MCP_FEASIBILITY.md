@@ -23,7 +23,7 @@ Deux outils, sans argument :
 | Outil | Source | Renvoie |
 |---|---|---|
 | `contactflow_health` | `GET /health` | `{"application": "ok" \| "unavailable"}` |
-| `contactflow_import_status` | `GET /api/import/status` | nombres d’imports par source ; dernier import et dernière synchronisation (date, format, source, nombre de lignes) ; état agrégé de la boîte de dépôt |
+| `contactflow_import_status` | `GET /api/import/status` | nombre de fichiers distincts importés, classés selon la source de leur dernier import ; dernier import et dernière synchronisation (date, format, source, nombre de lignes) ; état agrégé de la boîte de dépôt |
 
 ## Garanties et preuves
 
