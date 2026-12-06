@@ -120,6 +120,11 @@ def test_case_variants_and_conflicting_consent_in_one_file(app: App, kind: str) 
     contacts = app.contacts()
     assert list(contacts) == ["demo@example.test"]
     assert contacts["demo@example.test"]["eligible"] == 0
+    before = app.history_count()
+    app.import_rows(
+        kind, [row("Demo@Example.test"), row("demo@example.test", consent="Non")]
+    )
+    assert app.history_count() == before == 1
 
 
 @pytest.mark.parametrize("kind", ["xlsx", "csv"])

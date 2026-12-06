@@ -121,7 +121,12 @@ def test_csv_preview_confirm_keeps_opt_out_and_binds_type(tmp_path) -> None:
                 | {"content-type": CONTENT_TYPE}
                 | {"x-contactflow-preview": body["token"]},
             )
+            # Refused by the token check itself (the digest covers the type),
+            # not later by the XLSX parser: #15 review, false PASS otherwise.
             assert wrong_type.status_code == 400
+            assert wrong_type.json() == {
+                "error": "Prévisualisation invalide ou expirée."
+            }
             body = c.post(
                 "/api/import/preview", content=data, headers=csv_headers
             ).json()
