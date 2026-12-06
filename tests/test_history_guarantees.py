@@ -135,8 +135,12 @@ def test_reimport_between_preparation_and_confirmation(app: App, kind: str) -> N
     withdrawn = app.prepare([second]).json()["token"]
     app.import_rows(kind, [row(), row("other@example.test", consent="Non")])
     assert app.record(kept).json() == {"recorded": 1}
-    assert app.record(withdrawn).status_code == 400
-    assert app.contacts()["other@example.test"]["welcomed"] == 0
+    # A send made before the withdrawal is still recorded (#32 review); the
+    # contact stays excluded from any new preparation.
+    assert app.record(withdrawn).json() == {"recorded": 1}
+    other = app.contacts()["other@example.test"]
+    assert (other["eligible"], other["welcomed"]) == (0, 1)
+    assert app.prepare([second]).status_code == 400
 
 
 @pytest.mark.parametrize("kind", ["xlsx", "csv"])

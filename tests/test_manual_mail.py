@@ -64,7 +64,11 @@ def test_prepare_confirm_and_prevent_duplicate(tmp_path: Path) -> None:
         ).fetchone() == (1,)
 
 
-def test_consent_changes_invalidate_selection_and_confirmation(tmp_path: Path) -> None:
+def test_consent_withdrawal_blocks_new_preparations_but_not_recording_a_send(
+    tmp_path: Path,
+) -> None:
+    """A send is a fact: a consent withdrawn after it is still recorded as
+    welcomed (#32 review), while every new preparation is refused."""
     db, key = tmp_path / "db", tmp_path / "key"
     storage = SecureStorage(db, key)
     add_rows(storage, [row()])
@@ -75,27 +79,19 @@ def test_consent_changes_invalidate_selection_and_confirmation(tmp_path: Path) -
             "/api/manual-mail/prepare", headers=HEADERS, json={"ids": [1], "limit": 10}
         ).json()
         add_rows(storage, [row(consent="Non")])
-        assert (
-            client.post(
-                "/api/manual-mail/prepare",
-                headers=HEADERS,
-                json={"ids": [1], "limit": 10},
-            ).status_code
-            == 400
-        )
-        assert (
-            client.post(
-                "/api/manual-mail/record",
-                headers=HEADERS,
-                json={"token": result["token"], "sent": True},
-            ).status_code
-            == 400
-        )
-    with storage.open() as connection:
-        migrate(connection)
-        assert connection.execute(
-            "SELECT count(*) FROM welcome_history"
-        ).fetchone() == (0,)
+        assert client.post(
+            "/api/manual-mail/discard", headers=HEADERS, json={"token": "x" * 43}
+        ).json() == {"discarded": False}
+        assert client.post(
+            "/api/manual-mail/record",
+            headers=HEADERS,
+            json={"token": result["token"], "sent": True},
+        ).json() == {"recorded": 1}
+        contact = client.get("/api/contacts").json()["contacts"][0]
+        assert (contact["eligible"], contact["welcomed"]) == (0, 1)
+        assert client.post(
+            "/api/manual-mail/prepare", headers=HEADERS, json={"ids": [1], "limit": 10}
+        ).status_code == 400
 
 
 def test_rejects_bad_origin_limits_and_non_oui(tmp_path: Path) -> None:
@@ -167,10 +163,17 @@ def test_migrate_v1_preserves_contacts():
     assert connection.execute("SELECT count(*) FROM welcome_history").fetchone() == (0,)
 
 
-def test_record_is_atomic_when_one_contact_changes(tmp_path: Path) -> None:
+def test_record_is_atomic_when_storage_fails(tmp_path: Path) -> None:
     db, key = tmp_path / "db", tmp_path / "key"
     storage = SecureStorage(db, key)
     add_rows(storage, [row(), row("other@example.test")])
+    with storage.open(write=True) as connection:
+        with connection:  # fail on the second insert only
+            connection.execute(
+                """CREATE TRIGGER fail_second BEFORE INSERT ON welcome_history
+                WHEN (SELECT count(*) FROM welcome_history) >= 1
+                BEGIN SELECT RAISE(ABORT, 'synthetic failure'); END"""
+            )
     app = create_app(db, key_file=key)
     with TestClient(app, base_url="http://localhost") as client:
         response = client.post(
@@ -178,18 +181,16 @@ def test_record_is_atomic_when_one_contact_changes(tmp_path: Path) -> None:
             headers=HEADERS,
             json={"ids": [1, 2], "limit": 2},
         )
-        assert response.status_code == 200
-        add_rows(storage, [row("other@example.test", "Non")])
+        token = response.json()["token"]
         result = client.post(
             "/api/manual-mail/record",
             headers=HEADERS,
-            json={"token": response.json()["token"], "sent": True},
+            json={"token": token, "sent": True},
         )
-        assert result.status_code == 400
+        assert result.status_code == 503
         contacts = client.get("/api/contacts").json()["contacts"]
         assert all(contact["welcomed"] == 0 for contact in contacts)
     with storage.open() as connection:
-        migrate(connection)
         assert connection.execute(
             "SELECT count(*) FROM welcome_history"
         ).fetchone() == (0,)
