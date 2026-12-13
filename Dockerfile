@@ -31,11 +31,16 @@ COPY pyproject.toml uv.lock ./
 RUN uv sync --locked --no-dev
 
 FROM python-base AS runtime
-# Pinned upgrades over the base image until it is rebuilt: busybox, ssl_client
-# (CVE-2026-140044) and OpenSSL (CVE-2026-107494, CVE-2026-124709).
+# Exception (expiry: the next bump of the python-base digest above, or
+# 2027-01-31, whichever comes first): pinned upgrades over the base image for
+# HIGH findings. busybox and ssl_client (CVE-2026-140044), OpenSSL
+# (CVE-2026-107494, CVE-2026-124709), SQLite (CVE-2026-119373, CVE-2026-119374,
+# CVE-2026-119379; Python's sqlite3 module links this library). Alpine keeps
+# only the latest revision of a package, so a pin that disappears breaks the
+# build: then bump the digest and drop the pins it makes unnecessary.
 RUN apk add --no-cache krb5-libs=1.22.3-r0 busybox=1.37.0-r32 \
     busybox-binsh=1.37.0-r32 ssl_client=1.37.0-r32 libcrypto3=3.5.10-r0 \
-    libssl3=3.5.10-r0
+    libssl3=3.5.10-r0 sqlite-libs=3.54.1-r0
 COPY --from=dependencies /opt/contactflow/.venv ./.venv
 COPY backend ./backend
 COPY --from=frontend /build/dist/contactflow/browser ./web

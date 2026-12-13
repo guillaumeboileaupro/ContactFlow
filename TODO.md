@@ -314,3 +314,7 @@ PR docs #39 fusionnée le 6 décembre 2026 (`32f6b12`).
 - **Non vérifié :** les annonces avec une vraie technologie d’assistance.
 
 Les tests des correctifs échouent sur le code précédent ; les tests ajoutés sur la boîte de dépôt couvrent un comportement existant. 163 tests Python ; étape Docker `test` (pytest, Ruff, Bandit) et build Angular réussis. Temps mesuré : 12 min. PR #40 fusionnée le 6 décembre 2026 (`238a741`) sans revue indépendante, sur autorisation humaine explicite ; CI verte sur `444f07c`.
+
+## Exception en cours · paquets Alpine épinglés
+
+Le Dockerfile épingle des versions corrigées de `busybox`, `ssl_client`, OpenSSL, `krb5-libs` et, depuis le 13 décembre 2026, `sqlite-libs` 3.54.1-r0 (CVE-2026-119373, CVE-2026-119374, CVE-2026-119379, qui faisaient échouer le scan Trivy de l’image sur toutes les PR). Échéance : la prochaine mise à jour du digest de `python:3.12-alpine`, ou le 31 janvier 2027 au plus tard. Alpine ne garde que la dernière révision de chaque paquet : si une version épinglée disparaît, le build échoue, et il faut alors mettre à jour le digest et retirer les épinglages devenus inutiles, sans abaisser le seuil du scan.
