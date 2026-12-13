@@ -68,7 +68,7 @@ def test_deleted_then_reimported_address_gets_the_record(tmp_path: Path) -> None
         assert contacts(client)["demo@example.test"]["welcomed"] == 1
 
 
-def test_erased_address_records_nothing_and_withdrawn_consent_refuses(
+def test_erased_address_records_nothing_and_withdrawn_consent_still_records(
     tmp_path: Path,
 ) -> None:
     storage, client = app_client(tmp_path, "main")
@@ -79,5 +79,60 @@ def test_erased_address_records_nothing_and_withdrawn_consent_refuses(
         delete(client, [1])
         add_rows(storage, [row("other@example.test", consent="Non")])
         assert record(client, erased).json() == {"recorded": 0}
-        assert record(client, withdrawn).status_code == 400
-        assert contacts(client)["other@example.test"]["welcomed"] == 0
+        assert record(client, withdrawn).json() == {"recorded": 1}
+        other = contacts(client)["other@example.test"]
+        assert (other["eligible"], other["welcomed"]) == (0, 1)
+
+
+def test_one_withdrawal_does_not_block_the_rest_of_a_sent_batch(
+    tmp_path: Path,
+) -> None:
+    """#32 review P1: one withdrawn consent used to refuse the whole batch, the
+    UI dropped the message, and after expiry A could be welcomed twice."""
+    storage, client = app_client(tmp_path, "main")
+    add_rows(storage, [row("a@example.test"), row("b@example.test")])
+    with client:
+        token = prepare(client, [1, 2])
+        add_rows(storage, [row("b@example.test", consent="Non")])
+        assert record(client, token).json() == {"recorded": 2}
+        welcomed = {e: c["welcomed"] for e, c in contacts(client).items()}
+        again = client.post(
+            "/api/manual-mail/prepare",
+            headers=HEADERS,
+            json={"ids": [1], "limit": 10},
+        )
+    assert welcomed == {"a@example.test": 1, "b@example.test": 1}
+    assert again.status_code == 400  # already welcomed: no second welcome
+
+
+def test_a_pending_message_can_be_resumed_after_a_reload(tmp_path: Path) -> None:
+    """#40 review P2: a reload lost the message while its contacts stayed
+    locked; the token kept by the page brings it back."""
+    storage, client = app_client(tmp_path, "main")
+    add_rows(storage, [row()])
+    with client:
+        prepared = client.post(
+            "/api/manual-mail/prepare",
+            headers=HEADERS,
+            json={"ids": [1], "limit": 10},
+        ).json()
+        resumed = client.post(
+            "/api/manual-mail/resume",
+            headers=HEADERS,
+            json={"token": prepared["token"]},
+        )
+        assert resumed.json() == prepared
+        assert resumed.headers["cache-control"] == "no-store"
+        assert record(client, prepared["token"]).json() == {"recorded": 1}
+        gone = client.post(
+            "/api/manual-mail/resume",
+            headers=HEADERS,
+            json={"token": prepared["token"]},
+        )
+        assert gone.status_code == 400
+        assert "ne le renvoyez pas" in gone.json()["error"]
+        assert client.post(
+            "/api/manual-mail/resume",
+            headers=HEADERS | {"origin": "http://evil.test"},
+            json={"token": prepared["token"]},
+        ).status_code == 400

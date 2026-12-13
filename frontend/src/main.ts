@@ -18,6 +18,15 @@ function stored(name: string): string | null {
 function store(name: string, value: string): void {
   try { localStorage.setItem(name, value); } catch { /* storage unavailable: keep the in-memory choice */ }
 }
+/** Only the random token of a pending message is kept, per tab, never its addresses (#40 review). */
+const PENDING_MAIL = 'contactflow-pending-mail';
+function pendingToken(): string | null { try { return sessionStorage.getItem(PENDING_MAIL); } catch { return null; } }
+function keepPendingToken(token: string | null): void {
+  try { if (token) sessionStorage.setItem(PENDING_MAIL, token); else sessionStorage.removeItem(PENDING_MAIL); } catch { /* storage unavailable: the lock expires after 30 minutes */ }
+}
+function serverError(value: unknown): string | null {
+  return typeof value === 'object' && value !== null && 'error' in value && typeof value.error === 'string' ? value.error : null;
+}
 
 interface PreviewRow { "E-mail": string; "Abonnement à l’actualité du groupe": string; }
 
@@ -97,7 +106,7 @@ function isContact(value: unknown): value is Contact {
         @if (inboxAvailable()) { <div class="inbox"><div class="panel-heading"><h3>{{ t('inboxTitle') }}</h3><button type="button" class="secondary" [disabled]="importBusy()" (click)="loadInbox(true)">{{ t('inboxScan') }}</button></div><p>{{ t('inboxIntro') }}</p><div role="alert" class="live">@if (inboxError(); as notice) { <p class="error">{{ show(notice) }}</p> }</div><ul>@for (item of inboxFiles(); track item.name) { <li><strong>{{ item.name }}</strong> · {{ inboxStatus(item) }}@if (item.imported_at) { · {{ t('inboxAlready', {date: item.imported_at}) }} }@if (item.status === 'valid') { <button type="button" class="link" [disabled]="importBusy()" (click)="previewInbox(item.name)" [attr.aria-label]="t('inboxPreviewFor', {name: item.name})">{{ t('preview') }}</button> }</li> } @empty { <li>{{ t('inboxEmpty') }}</li> }</ul></div> }
         <div role="status" class="live">@if (importMessage(); as notice) { <p>{{ show(notice) }}</p> }</div>
         <div role="alert" class="live">@if (importErrors().length) { <div><p>{{ t('importFailed') }}</p><ul>@for (notice of importErrors(); track $index) { <li>{{ show(notice) }}</li> }</ul></div> }</div>
-        @if (previewToken()) { <div class="preview"><h3>{{ t('previewTitle', {n: previewRows().length}) }}</h3><div role="status" class="live">@if (previewWarnings().length) { <div class="warning"><p>{{ t('ignoredColumns') }}</p><ul>@for (notice of previewWarnings(); track $index) { <li>{{ show(notice) }}</li> }</ul></div> }</div><ul>@for (item of previewRows(); track $index) { <li>{{ item["E-mail"] }} · {{ item["Abonnement à l’actualité du groupe"] === 'Oui' ? t('consentYes') : t('consentDenied') }}</li> }</ul><button type="button" class="primary" [disabled]="importBusy() || mailBusy()" (click)="confirmImport()">{{ t('confirmImport') }}</button></div> }
+        <div role="status" class="live">@if (previewToken() && previewWarnings().length) { <div class="warning"><p>{{ t('ignoredColumns') }}</p><ul>@for (notice of previewWarnings(); track $index) { <li>{{ show(notice) }}</li> }</ul></div> }</div>@if (previewToken()) { <div class="preview"><h3>{{ t('previewTitle', {n: previewRows().length}) }}</h3><ul>@for (item of previewRows(); track $index) { <li>{{ item["E-mail"] }} · {{ item["Abonnement à l’actualité du groupe"] === 'Oui' ? t('consentYes') : t('consentDenied') }}</li> }</ul><button type="button" class="primary" [disabled]="importBusy() || mailBusy()" (click)="confirmImport()">{{ t('confirmImport') }}</button></div> }
       </section>
       <section class="import-panel" aria-labelledby="mail-title">
         <p class="eyebrow">{{ t('mailEyebrow') }}</p><h2 id="mail-title">{{ t('mailTitle') }}</h2>
@@ -202,7 +211,23 @@ class ContactFlowApp {
   readonly lang = signal<Lang>(this.initialLang()); readonly theme = signal<Theme>(this.initialTheme());
   constructor() {
     effect(() => { document.documentElement.lang = this.lang(); });
-    void this.load(); void this.loadInbox();
+    void this.load(); void this.loadInbox(); void this.resumeMail();
+  }
+  /** After a page reload, bring back a message still pending on the server so it can be recorded or discarded. */
+  private async resumeMail(): Promise<void> {
+    const token = pendingToken(); if (!token) return;
+    this.mailBusy.set(true);
+    try {
+      const response = await fetch('/api/manual-mail/resume', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token})});
+      const value: unknown = await response.json().catch(() => null);
+      if (response.ok && isPrepared(value)) { this.prepared.set(value); return; }
+      // Forget the token only on a definitive answer that the preparation no longer exists (#42 review):
+      // a 400 carrying the server's explanation. A 5xx, an interrupted body or an odd reply keeps it.
+      const error = serverError(value);
+      if (response.status === 400 && error) { keepPendingToken(null); this.mailError.set({server: error}); return; }
+      this.mailError.set({key: 'resumeRetry'});
+    } catch { this.mailError.set({key: 'resumeRetry'}); }
+    finally { this.mailBusy.set(false); }
   }
   private initialLang(): Lang { const value = stored('contactflow-lang'); return isLang(value) ? value : navigator.language.toLowerCase().startsWith('en') ? 'en' : 'fr'; }
   private initialTheme(): Theme { const value = stored('contactflow-theme'); return isTheme(value) ? value : 'system'; }
@@ -311,7 +336,7 @@ class ContactFlowApp {
       if (!response.ok) { this.mailError.set(typeof value === 'object' && value !== null && 'error' in value && typeof value.error === 'string' ? {server: value.error} : {key: 'prepareImpossible'}); return; }
       if (!isPrepared(value)) throw new Error('invalid response');
       if (limit !== this.mailLimit() || includePhone !== this.phoneClause() || ids.length !== this.mailIds.length || ids.some((id, i) => id !== this.mailIds[i])) throw new Error('stale selection');
-      this.prepared.set(value);
+      this.prepared.set(value); keepPendingToken(value.token);
     } catch { this.mailError.set({key: 'prepareRetry'}); }
     finally { this.mailBusy.set(false); }
   }
@@ -322,12 +347,17 @@ class ContactFlowApp {
     try { await navigator.clipboard.writeText(message[field]); this.mailMessage.set({key: 'copied'}); } catch { this.mailError.set({key: 'prepareRetry'}); }
   }
   recipientCount(message: PreparedMessage): number { return message.bcc.split('; ').filter(Boolean).length; }
-  /** Explicit discard only: refreshes, imports, restores and deletions keep a prepared message (#13). */
+  /** Explicit discard only: refreshes, imports, restores, deletions and reloads keep a prepared message (#13, #40). */
   async discardMail(): Promise<void> {
-    const message = this.prepared();
-    this.prepared.set(null); this.mailMessage.set(null);
-    // Release the server-side lock on these contacts; if this fails, it expires after 30 minutes.
-    if (message) { try { await fetch('/api/manual-mail/discard', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:message.token})}); } catch { /* lock expires on its own */ } }
+    const message = this.prepared(); if (!message) return;
+    this.mailBusy.set(true); this.mailError.set(null); this.mailMessage.set(null);
+    try {
+      // The message is cleared only once the server has released its contacts.
+      const response = await fetch('/api/manual-mail/discard', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:message.token})});
+      if (!response.ok) throw new Error('discard failed');
+      this.prepared.set(null); keepPendingToken(null);
+    } catch { this.mailError.set({key: 'discardRetry'}); }
+    finally { this.mailBusy.set(false); }
   }
   async recordMail(): Promise<void> {
     const message = this.prepared(); if (!message) return;
@@ -335,13 +365,15 @@ class ContactFlowApp {
     try {
       const response = await fetch('/api/manual-mail/record', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:message.token,sent:true})});
       if (response.status === 400) {
+        // Only an expired preparation is refused now; the server message says how to record without resending.
         const value: unknown = await response.json().catch(() => null);
-        this.prepared.set(null);
-        this.mailError.set(typeof value === 'object' && value !== null && 'error' in value && typeof value.error === 'string' ? {server: value.error} : {key: 'recordRetry'});
+        this.prepared.set(null); keepPendingToken(null);
+        const error = serverError(value);
+        this.mailError.set(error ? {server: error} : {key: 'recordRetry'});
         return;
       }
       if (!response.ok) throw new Error('record failed');
-      this.prepared.set(null); await this.load(); this.mailMessage.set({key: 'recorded'});
+      this.prepared.set(null); keepPendingToken(null); await this.load(); this.mailMessage.set({key: 'recorded'});
     } catch { this.mailError.set({key: 'recordRetry'}); }
     finally { this.mailBusy.set(false); }
   }

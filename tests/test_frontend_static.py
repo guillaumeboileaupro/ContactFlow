@@ -103,11 +103,19 @@ def test_no_translation_is_empty() -> None:
 def test_live_regions_exist_before_their_content() -> None:
     """#9 review: a live region created together with its message is often not
     announced; the container stays in the page and only its content changes."""
-    created_with_content = re.findall(
-        r"@if \([^{]*\) \{ <\w+ role=\"(?:alert|status)\"", MAIN
+    regions = re.findall(r"<(\w+) role=\"(?:alert|status)\"([^>]*)>", MAIN)
+    # Every live region is a persistent "live" container placed outside any
+    # @if, except the always-rendered list summary (#40 review: the regex used
+    # to see only a role right after an @if).
+    loose = [r for r in regions if r != ("div", ' class="live"') and r[0] != "span"]
+    assert not loose, loose
+    # The import warnings region no longer appears together with the preview.
+    warnings = (
+        '<div role="status" class="live">'
+        "@if (previewToken() && previewWarnings()"
     )
-    assert not created_with_content, created_with_content
-    assert MAIN.count('role="alert" class="live"') >= 8
+    assert warnings in MAIN
+    assert MAIN.count('class="live"') == 15
 
 
 def palette(selector: str) -> dict[str, str]:
@@ -172,9 +180,12 @@ def test_accessibility_landmarks_are_present() -> None:
 
 def method_body(name: str) -> str:
     """Source of one component method, up to the next member declaration."""
-    plain = f"  {name}("
-    start = MAIN.index(plain if plain in MAIN else f"  async {name}(")
-    member = r"\n  (?:async |get |readonly |private |/\*\*)?\w+\("
+    start = next(
+        MAIN.index(f"  {prefix}{name}(")
+        for prefix in ("", "async ", "private async ")
+        if f"  {prefix}{name}(" in MAIN
+    )
+    member = r"\n  (?:async |get |readonly |private (?:async )?|/\*\*)?\w+\("
     end = re.search(member, MAIN[start + 3 :])
     return MAIN[start : start + 3 + (end.start() if end else len(MAIN))]
 
@@ -189,5 +200,22 @@ def test_a_prepared_message_survives_reloads_until_recorded_or_discarded() -> No
         ) or "if (this.prepared()) return;" in method_body(name), name
     copy = method_body("copyMail")
     assert "prepareMail" not in copy and "this.prepared()" in copy
-    assert "prepared.set(null)" in method_body("discardMail")
+    discard = method_body("discardMail")
+    # #40 review: the server lock is released before the message is cleared.
+    assert discard.index("/api/manual-mail/discard") < discard.index(
+        "prepared.set(null)"
+    )
+    assert "mailBusy.set(true)" in discard and "discardRetry" in discard
+    # A reload resumes the pending message from the token kept in the tab.
+    assert "resumeMail()" in method_body("constructor")
+    resume = method_body("resumeMail")
+    assert "/api/manual-mail/resume" in resume
+    # #42 Codex review: only a definitive 400 forgets the token; a transient
+    # failure (5xx, interrupted body, network) keeps it for the next reload.
+    forget = resume.index("keepPendingToken(null)")
+    assert "response.status === 400 && error" in resume[:forget][-120:]
+    assert resume.count("keepPendingToken(null)") == 1
+    assert "resumeRetry" in resume.split("catch")[-1]
+    assert "keepPendingToken(value.token)" in method_body("prepareMail")
+    assert "keepPendingToken(null)" in method_body("recordMail")
     assert "!!prepared()" in MAIN  # selection controls are locked meanwhile

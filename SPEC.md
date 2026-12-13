@@ -53,3 +53,5 @@ Files are dropped by hand in a local inbox folder (`~/ContactFlow-inbox` by defa
 ## Recipient cap (R17, T11)
 
 A prepared message has at most 50 recipients (`MAX_RECIPIENTS`), matching the hourly sending limit of Proton Mail Free, where each Bcc recipient counts as one send. This is a per-message cap only: the hourly rate is not enforced, so several 50-recipient messages within one hour are accepted, and staying under the limit is up to the user. The per-message limit stays configurable from 1 to 50; the server rejects any preparation above it with an explicit message.
+
+Recording a manual send (R10) records a fact. It covers every address that was put in Bcc and still exists. A consent withdrawn after the preparation does not block the record, and refusing the whole batch would invite a second welcome to the other recipients. Eligibility is rechecked at every preparation (R09). A contact can be in only one pending message at a time. A pending message can be resumed with its token (`POST /api/manual-mail/resume`), so that a page reload does not lose it.
