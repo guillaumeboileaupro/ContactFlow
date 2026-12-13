@@ -52,6 +52,9 @@ jobs:
             "$TRIVY_IMAGE" image --input /image.tar --scanners vuln \
             --severity HIGH,CRITICAL --exit-code 1
       - name: Deliver the verified image archive
+        # Delivery, not a check: only merged revisions are installable. Every
+        # check above, image scan included, still runs on pull requests.
+        if: github.event_name == 'push'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: contactflow-image

@@ -21,7 +21,7 @@ Ouvrez <http://127.0.0.1:8080/>. Pour utiliser un autre port, lancez par exemple
 
 ## Installation depuis l’artefact CI
 
-Chaque exécution réussie du workflow publie l’artefact `contactflow-image`. Téléchargez celui de la révision voulue, puis lancez l’image avec le fichier `compose.yaml` de la même révision :
+Chaque exécution réussie du workflow sur `main` publie l’artefact `contactflow-image`, conservé 7 jours ; les PR sont contrôlées de la même façon, mais ne publient pas d’image. Passé ce délai, relancez le workflow de la révision voulue ou construisez l’image localement. Sinon, téléchargez l’artefact de cette révision, puis lancez l’image avec le fichier `compose.yaml` de la même révision :
 
 ```sh
 docker load --input contactflow.tar
