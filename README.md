@@ -32,7 +32,7 @@ python3 tests/smoke.py
 docker compose down --volumes
 ```
 
-Le workflow GitHub Actions vérifie les PR vers `main` et les commits sur `main`. Il compile Angular, teste et analyse Python, audite les dépendances npm, démarre l’image et vérifie le service via HTTP. Trivy contrôle les secrets, les dépendances verrouillées et l’image. Les seuils de sécurité bloquent les alertes élevées ou critiques. Après réussite des contrôles, le workflow joint l’image Linux amd64 dans l’artefact `contactflow-image`. Après extraction de l’artefact, charger l’image et la démarrer avec le fichier Compose de la même révision.
+Le workflow GitHub Actions vérifie les PR vers `main` et les commits sur `main`. Il compile Angular, teste et analyse Python, audite les dépendances npm, démarre l’image et vérifie le service via HTTP. Trivy contrôle les secrets, les dépendances verrouillées et l’image. Les seuils de sécurité bloquent les alertes élevées ou critiques. Après réussite des contrôles sur un commit de `main`, le workflow joint l’image Linux amd64 dans l’artefact `contactflow-image`, conservé 7 jours ; une PR passe les mêmes contrôles sans publier d’image. Après extraction de l’artefact, charger l’image et la démarrer avec le fichier Compose de la même révision.
 
 ```sh
 docker load --input contactflow.tar
