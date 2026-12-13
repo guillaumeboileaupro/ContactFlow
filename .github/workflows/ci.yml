@@ -57,6 +57,9 @@ jobs:
           name: contactflow-image
           path: ${{ runner.temp }}/contactflow.tar
           if-no-files-found: error
+          # About 27 MB per run: 90-day default retention filled the storage
+          # quota (December 2026). A week is enough to fetch a verified image.
+          retention-days: 7
       - name: Stop the disposable stack
         if: always()
         run: docker compose down --volumes
