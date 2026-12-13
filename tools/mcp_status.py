@@ -24,14 +24,14 @@ from collections.abc import Callable, Iterable
 from datetime import datetime
 from http.client import HTTPConnection, HTTPException, HTTPSConnection
 from ipaddress import ip_address
-from typing import Any
+from typing import Any, BinaryIO, TextIO
 from urllib.parse import urlsplit
 
 SERVER = {"name": "contactflow-status", "version": "0.1.0"}
 # 2025-03-26 is not offered: it requires JSON-RPC batches, which this
 # prototype does not implement (batches were dropped again in 2025-06-18).
 PROTOCOL_VERSIONS = ("2025-06-18", "2024-11-05")
-MAX_LINE = 65_536
+MAX_LINE = 65_536  # bytes
 ISO_TIMESTAMP = re.compile(
     r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,6})?(Z|[+-]\d{2}:\d{2})",
     re.ASCII,
@@ -91,7 +91,7 @@ def http_fetch(base: str) -> Fetch:
             data = response.read(1_000_000)
             try:
                 return response.status, json.loads(data)
-            except ValueError:
+            except (ValueError, RecursionError):
                 return response.status, None
         finally:
             connection.close()
@@ -180,7 +180,7 @@ def handle(message: Any, fetch: Fetch) -> dict | None:
     method, ident = message.get("method"), message.get("id")
     if "method" not in message and ("result" in message or "error" in message):
         return None  # a response from the client: this server sends no request
-    if "id" not in message:
+    if isinstance(method, str) and "id" not in message:
         return None  # notification
     if not isinstance(method, str) or not _valid_id(ident):
         return error(ident if _valid_id(ident) else None, -32600, "Invalid Request")
@@ -232,27 +232,44 @@ def error(ident: Any, code: int, text: str) -> dict:
     return {"jsonrpc": "2.0", "id": ident, "error": {"code": code, "message": text}}
 
 
-def serve(stdin=sys.stdin, stdout=sys.stdout, fetch: Fetch | None = None) -> None:
+def parse(line: bytes) -> Any:
+    """Decode one message; every malformed input raises ValueError."""
+    try:
+        return json.loads(line.decode("utf-8"))
+    except RecursionError:  # nesting too deep; not a ValueError
+        raise ValueError("nesting") from None
+
+
+def serve(
+    stdin: BinaryIO | None = None,
+    stdout: TextIO | None = None,
+    fetch: Fetch | None = None,
+) -> None:
+    # Bytes in, ASCII out: no input can fail in the stream layer, outside the
+    # error handling below.
+    stdin = sys.stdin.buffer if stdin is None else stdin
+    stdout = sys.stdout if stdout is None else stdout
     if fetch is None:
         fetch = http_fetch(
             loopback_base(os.environ.get("CONTACTFLOW_URL", "http://127.0.0.1:8080"))
         )
     while line := stdin.readline(MAX_LINE + 1):
-        if len(line) > MAX_LINE and not line.endswith("\n"):
-            while (rest := stdin.readline(MAX_LINE)) and not rest.endswith("\n"):
+        if len(line) > MAX_LINE and not line.endswith(b"\n"):
+            while (rest := stdin.readline(MAX_LINE)) and not rest.endswith(b"\n"):
                 pass  # discard the oversized message without buffering it
             answer = error(None, -32600, "Message trop long.")
         elif not line.strip():
             continue
         else:
             try:
-                message = json.loads(line)
+                message = parse(line)
             except ValueError:
                 answer = error(None, -32700, "Parse error")
             else:
                 answer = handle(message, fetch)
         if answer is not None:
-            stdout.write(json.dumps(answer, ensure_ascii=False) + "\n")
+            # ASCII escapes: an id may hold a lone surrogate, unencodable in UTF-8.
+            stdout.write(json.dumps(answer) + "\n")
             stdout.flush()
 
 

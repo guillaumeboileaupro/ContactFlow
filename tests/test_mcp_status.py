@@ -14,7 +14,14 @@ from test_csv_import import csv_bytes
 from test_imports import row
 from test_inbox import confirm, make, preview, scan
 
-from tools.mcp_status import MAX_LINE, filter_status, handle, loopback_base, serve
+from tools.mcp_status import (
+    MAX_LINE,
+    filter_status,
+    handle,
+    http_fetch,
+    loopback_base,
+    serve,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "tools" / "mcp_status.py"
@@ -291,7 +298,63 @@ def test_oversized_line_is_refused_and_the_next_message_still_answered() -> None
     ping = json.dumps({"jsonrpc": "2.0", "id": 2, "method": "ping"})
     huge = '{"jsonrpc": "2.0", "id": 1, "method": "' + "x" * (3 * MAX_LINE) + '"}'
     stdout = io.StringIO()
-    serve(io.StringIO(huge + "\n" + ping + "\n"), stdout, fetch=lambda path: (0, None))
+    stdin = io.BytesIO(f"{huge}\n{ping}\n".encode())
+    serve(stdin, stdout, fetch=lambda path: (0, None))
     answers = [json.loads(line) for line in stdout.getvalue().splitlines()]
     assert answers[0]["error"]["code"] == -32600
     assert answers[1] == {"jsonrpc": "2.0", "id": 2, "result": {}}
+
+
+# Regression tests for the review of #38: these lines used to stop the server.
+
+
+@pytest.mark.parametrize(
+    ("line", "ident", "code"),
+    [
+        (b"[" * 60_000, None, -32700),
+        (b'\xff\xfe{"x"', None, -32700),
+        (b'{"jsonrpc":"2.0","id":"\\ud800","method":"ping"}', "\ud800", None),
+        (b'{"jsonrpc":"2.0"}', None, -32600),
+        # 64 KiB are bytes: this line is half as many characters.
+        ("é".encode() * (MAX_LINE // 2 + 1), None, -32600),
+    ],
+    ids=["nesting", "utf-8", "surrogate", "no-method", "multibyte"],
+)
+def test_hostile_lines_never_stop_the_server(line, ident, code) -> None:
+    ping = b'{"jsonrpc":"2.0","id":2,"method":"ping"}'
+    done = subprocess.run(  # noqa: S603 - fixed local script, real byte streams
+        [sys.executable, str(SCRIPT)],
+        input=line + b"\n" + ping + b"\n",
+        capture_output=True,
+        timeout=20,
+        # Strict text streams, as in a usual UTF-8 locale; an empty environment
+        # would make Python lenient and hide the defect.
+        env={
+            "CONTACTFLOW_URL": "http://127.0.0.1:9",
+            "PYTHONIOENCODING": "utf-8:strict",
+        },
+    )
+    assert (done.returncode, done.stderr) == (0, b"")
+    first, second = (json.loads(answer) for answer in done.stdout.splitlines())
+    assert first["id"] == ident
+    assert first.get("error", {}).get("code") == code
+    assert second == {"jsonrpc": "2.0", "id": 2, "result": {}}
+
+
+def test_deeply_nested_api_answer_is_not_fatal() -> None:
+    class Nested(FakeContactFlow):
+        def do_GET(self):  # noqa: N802 - http.server API
+            self.send_response(200)
+            self.end_headers()
+            self.wfile.write(b"[" * 100_000)
+
+    server = HTTPServer(("127.0.0.1", 0), Nested)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        fetch = http_fetch(f"http://127.0.0.1:{server.server_port}")
+        assert fetch("/health") == (200, None)
+        health = call(fetch, "contactflow_health")
+    finally:
+        server.shutdown()
+        server.server_close()
+    assert "unavailable" in health["result"]["content"][0]["text"]

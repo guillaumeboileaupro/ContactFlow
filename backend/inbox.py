@@ -285,11 +285,15 @@ def inbox_router(inbox: Inbox) -> APIRouter:
 
     @router.post("/api/inbox/confirm")
     async def confirm(request: Request) -> JSONResponse:
+        reserved = None
         try:
             body = await payload(request, ConfirmRequest)
             pending = tokens.get(body.token)
             if not pending or pending[0] < time.monotonic() or pending[1] != body.name:
                 raise ValueError("Prévisualisation invalide ou expirée.")
+            # Reserved before the read is awaited: a concurrent confirmation with the
+            # same token is refused (#37 review). Given back if the import fails.
+            reserved = (body.token, tokens.pop(body.token))
             kind, data, (rows, errors, _) = await asyncio.to_thread(
                 read_and_parse, body.name
             )
@@ -302,13 +306,16 @@ def inbox_router(inbox: Inbox) -> APIRouter:
                 migrate(connection)
                 counts = save_import(connection, rows)
                 record_import_file(connection, digest, kind, "inbox", len(rows))
+            reserved = None
         except StorageUnavailable:
             return JSONResponse({"error": "Import indisponible."}, status_code=503)
         except OSError:
             return JSONResponse({"error": "Fichier illisible."}, status_code=400)
         except ValueError as exc:
             return JSONResponse({"error": str(exc)}, status_code=400)
-        tokens.pop(body.token, None)
+        finally:
+            if reserved is not None:
+                tokens[reserved[0]] = reserved[1]
         logger.info(
             "Inbox import: %d row(s), %d new, %d changed, %d unchanged",
             len(rows), counts["new"], counts["changed"], counts["unchanged"],

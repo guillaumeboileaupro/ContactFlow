@@ -8,6 +8,7 @@
   inbox list stayed stale after an upload, a restore or a deletion.
 """
 
+import asyncio
 import os
 import threading
 import time
@@ -192,3 +193,67 @@ def test_import_counts_are_distinct_files_under_their_latest_source(
         scan(client)
         imports = client.get(STATUS).json()["imports"]
     assert imports == {"total": 1, "upload": 1, "inbox": 0}
+
+
+# Regression tests for the review of #37.
+
+
+def test_concurrent_confirmations_use_a_token_once(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    inbox, client, storage = make(tmp_path)
+    (inbox / "a.csv").write_bytes(csv_bytes([row()]))
+    original = Inbox.read
+    reading, release = threading.Event(), threading.Event()
+
+    def slow_read(self: Inbox, name: str):
+        reading.set()
+        assert release.wait(5)
+        return original(self, name)
+
+    with client:
+        scan(client)
+        token = preview(client, "a.csv")["token"]
+        monkeypatch.setattr(Inbox, "read", slow_read)
+        first: list = []
+        worker = threading.Thread(
+            target=lambda: first.append(confirm(client, "a.csv", token)), daemon=True
+        )
+        worker.start()
+        try:
+            assert reading.wait(5)
+            # The first confirmation is suspended in its read. Released after a
+            # moment so a server that accepts the second one answers it too.
+            threading.Timer(0.5, release.set).start()
+            second = confirm(client, "a.csv", token)
+        finally:
+            release.set()
+            worker.join(5)
+        assert first[0].status_code == 200
+        assert second.status_code == 400
+        assert "invalide ou expirée" in second.json()["error"]
+    assert history_rows(storage) == 1
+
+
+def test_inbox_files_are_read_and_parsed_outside_the_event_loop(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    inbox, client, _ = make(tmp_path)
+    (inbox / "a.csv").write_bytes(csv_bytes([row()]))
+    in_loop: list[bool] = []
+    original = Inbox.read
+
+    def spy(self: Inbox, name: str):
+        try:
+            asyncio.get_running_loop()
+            in_loop.append(True)
+        except RuntimeError:
+            in_loop.append(False)
+        return original(self, name)
+
+    monkeypatch.setattr(Inbox, "read", spy)
+    with client:
+        scan(client)
+        token = preview(client, "a.csv")["token"]
+        assert confirm(client, "a.csv", token).status_code == 200
+    assert in_loop == [False, False]
