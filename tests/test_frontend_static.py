@@ -208,7 +208,14 @@ def test_a_prepared_message_survives_reloads_until_recorded_or_discarded() -> No
     assert "mailBusy.set(true)" in discard and "discardRetry" in discard
     # A reload resumes the pending message from the token kept in the tab.
     assert "resumeMail()" in method_body("constructor")
-    assert "/api/manual-mail/resume" in method_body("resumeMail")
+    resume = method_body("resumeMail")
+    assert "/api/manual-mail/resume" in resume
+    # #42 Codex review: only a definitive 400 forgets the token; a transient
+    # failure (5xx, interrupted body, network) keeps it for the next reload.
+    forget = resume.index("keepPendingToken(null)")
+    assert "response.status === 400 && error" in resume[:forget][-120:]
+    assert resume.count("keepPendingToken(null)") == 1
+    assert "resumeRetry" in resume.split("catch")[-1]
     assert "keepPendingToken(value.token)" in method_body("prepareMail")
     assert "keepPendingToken(null)" in method_body("recordMail")
     assert "!!prepared()" in MAIN  # selection controls are locked meanwhile

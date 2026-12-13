@@ -221,9 +221,12 @@ class ContactFlowApp {
       const response = await fetch('/api/manual-mail/resume', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token})});
       const value: unknown = await response.json().catch(() => null);
       if (response.ok && isPrepared(value)) { this.prepared.set(value); return; }
-      keepPendingToken(null);
-      const error = serverError(value); if (error) this.mailError.set({server: error});
-    } catch { /* offline: keep the token and try again at the next load */ }
+      // Forget the token only on a definitive answer that the preparation no longer exists (#42 review):
+      // a 400 carrying the server's explanation. A 5xx, an interrupted body or an odd reply keeps it.
+      const error = serverError(value);
+      if (response.status === 400 && error) { keepPendingToken(null); this.mailError.set({server: error}); return; }
+      this.mailError.set({key: 'resumeRetry'});
+    } catch { this.mailError.set({key: 'resumeRetry'}); }
     finally { this.mailBusy.set(false); }
   }
   private initialLang(): Lang { const value = stored('contactflow-lang'); return isLang(value) ? value : navigator.language.toLowerCase().startsWith('en') ? 'en' : 'fr'; }
