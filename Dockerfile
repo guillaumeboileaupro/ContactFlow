@@ -8,7 +8,7 @@ RUN npm run build
 
 FROM ghcr.io/astral-sh/uv:0.11.30@sha256:93b61e21202b1dab861092748e46bbd6e0e41dd84f59b9174efd2353186e1b47 AS uv
 
-FROM python:3.12-alpine@sha256:c5ba3deef00c7758561a0f03c26f44f10589263d40e732b8748e0d1f38f6dd89 AS python-base
+FROM python:3.12-alpine@sha256:3ed2b2d6f92e4b4fce1ae0ea0e6759f05799626387ec288962e947565ab7d3dc AS python-base
 WORKDIR /opt/contactflow
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 UV_PYTHON_DOWNLOADS=never
 
@@ -33,14 +33,12 @@ RUN uv sync --locked --no-dev
 FROM python-base AS runtime
 # Exception (expiry: the next bump of the python-base digest above, or
 # 2027-01-31, whichever comes first): pinned upgrades over the base image for
-# HIGH findings. busybox and ssl_client (CVE-2026-140044), OpenSSL
-# (CVE-2026-107494, CVE-2026-124709), SQLite (CVE-2026-119373, CVE-2026-119374,
-# CVE-2026-119379; Python's sqlite3 module links this library). Alpine keeps
+# HIGH findings. busybox and ssl_client (CVE-2026-124747), SQLite
+# (CVE-2026-119586; Python's sqlite3 module links this library). Alpine keeps
 # only the latest revision of a package, so a pin that disappears breaks the
 # build: then bump the digest and drop the pins it makes unnecessary.
-RUN apk add --no-cache krb5-libs=1.22.3-r0 busybox=1.37.0-r32 \
-    busybox-binsh=1.37.0-r32 ssl_client=1.37.0-r32 libcrypto3=3.5.10-r0 \
-    libssl3=3.5.10-r0 sqlite-libs=3.54.1-r0
+RUN apk add --no-cache busybox=1.38.0-r13 busybox-binsh=1.38.0-r13 \
+    ssl_client=1.38.0-r13 sqlite-libs=3.54.1-r1
 COPY --from=dependencies /opt/contactflow/.venv ./.venv
 COPY backend ./backend
 COPY --from=frontend /build/dist/contactflow/browser ./web
