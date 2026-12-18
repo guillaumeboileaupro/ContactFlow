@@ -60,7 +60,7 @@ La PR #9 a été fusionnée le 28 novembre 2026 (`a0d4a3e`) sans revue indépend
 
 Les tâches T01 à T06 sont fusionnées. Restent ouverts :
 - la [checklist de recette manuelle](docs/MANUAL_TESTS.md), non exécutée : aucun parcours n’a été vérifié dans un navigateur réel ;
-- une revue indépendante a posteriori des PR #8, #9, #11, #13, #15, #16, #18, #20, #22, #24, #26, #28 et #30 : faite le 29 novembre 2026 par des agents Claude distincts (voir « Revues a posteriori »), sans remplacer la revue Codex ; les correctifs #32, #34, #36, #37, #38 et #40 n’ont encore aucune revue ;
+- une revue indépendante a posteriori des PR #8, #9, #11, #13, #15, #16, #18, #20, #22, #24, #26, #28 et #30 : faite le 29 novembre 2026 par des agents Claude distincts (voir « Revues a posteriori »), sans remplacer la revue Codex ; les correctifs #32, #34, #36, #37, #38 et #40 ont été relus de la même façon le 6 décembre 2026 ; Codex a relu la première version de #42 ; #43 n’a pas été relue ;
 - l’import du fichier de référence comportant une colonne supplémentaire, à vérifier par l’utilisateur ;
 - la vérification dans un navigateur des lignes M07 et M07b de la checklist, ajoutées avec le correctif P3.
 
@@ -320,3 +320,42 @@ Les tests des correctifs échouent sur le code précédent ; les tests ajoutés 
 Le 18 décembre 2026, le build de l’image échouait sur `main` : Alpine avait remplacé cinq des révisions épinglées le 13 décembre. Comme prévu, le digest de `python:3.12-alpine` a été mis à jour (Alpine 3.25.1, Python 3.12.16), ce qui a rendu inutiles les épinglages de `krb5-libs`, OpenSSL et des anciennes révisions. La nouvelle base présente déjà quatre alertes élevées, corrigées dans le dépôt Alpine : le Dockerfile épingle donc `busybox`, `busybox-binsh` et `ssl_client` 1.38.0-r13 (CVE-2026-124747), ainsi que `sqlite-libs` 3.54.1-r1 (CVE-2026-119586). Échéance : la prochaine mise à jour du digest, ou le 31 janvier 2027 au plus tard. Si une version épinglée disparaît, il faut mettre à jour le digest et retirer les épinglages devenus inutiles, sans abaisser le seuil du scan.
 
 Décision possible : remplacer les versions exactes par `apk upgrade --no-cache`. Le build ne casserait plus à chaque nouvelle révision, et Trivy continuerait de bloquer les alertes ; en contrepartie, l’image ne serait plus reproductible à l’identique.
+
+## Revues a posteriori des correctifs (6 décembre 2026)
+
+Trois agents Claude au contexte vierge, distincts de l’auteur mais du même modèle, ont relu #32, #34, #36, #37, #38 et #40. Les avis sont publiés sur chaque PR et ne remplacent pas la revue Codex.
+
+- Approuvées : #36 (aucun constat), #34 et #37 (points P3).
+- Changements demandés : #32 (un P1), #40 (un P2), corrigés par #42 ; #38 (trois P2), corrigés par `fix/mcp-stdio`.
+
+PR docs #41 fusionnée le 6 décembre 2026 (`cb18532`).
+
+## Correctif #42 · enregistrement des envois et reprise d’un message
+
+- P1 de #32 : un abonnement retiré après la préparation ne bloque plus l’enregistrement du lot. L’accueil est enregistré pour chaque adresse mise en Cci qui existe encore ; le contact reste exclu de toute nouvelle préparation.
+- P2 de #40 : après un rechargement de la page dans le même onglet, le message en attente est repris (`POST /api/manual-mail/resume`). Seul le jeton est conservé dans l’onglet.
+- P2 relevé par Codex sur #42 : un échec passager de la reprise n’efface plus le jeton.
+- Limite : si l’abonnement est retiré et que la préparation expire avant l’enregistrement, l’envoi ne peut plus être enregistré.
+- Non vérifié : le parcours dans un navigateur (M07c, M07d).
+
+165 tests. PR #42 fusionnée le 13 décembre 2026 (`8a22a24`) sans revue indépendante de la version finale, sur autorisation humaine explicite ; CI verte sur `3140a8e`.
+
+## Correctif #43 · SQLite et stockage des artefacts
+
+- `sqlite-libs` 3.54.1-r0 dans l’image d’exécution et échéance des paquets épinglés (voir « Exception en cours »).
+- Quota de stockage des artefacts atteint : image publiée depuis `main` seulement et conservée 7 jours ; 87 anciennes archives supprimées avec accord humain.
+- Sur `main` (`8a22a24`), tous les contrôles ont réussi, mais la publication de l’image a échoué tant que GitHub n’avait pas recalculé le quota : à relancer.
+
+PR #43 fusionnée le 13 décembre 2026 (`0df33b9`) sans revue indépendante, sur autorisation humaine explicite ; CI verte sur `7dccd4f`.
+
+## Correctif #45 · image de base
+
+Relancée le 18 décembre 2026, la CI de `main` échouait au build : des révisions Alpine épinglées avaient disparu. Digest de l’image de base mis à jour et nouvelles versions épinglées (voir « Exception en cours »). Trivy sans alerte élevée ou critique, tests sous Python 3.12.16 et démarrage vérifiés localement. PR #45 fusionnée le 18 décembre 2026 (`697ac52`) sans revue indépendante, sur autorisation humaine explicite ; CI verte sur la tête de branche.
+
+## Correctif `fix/mcp-stdio` · points restants des revues
+
+- Serveur MCP (#38) : un JSON trop imbriqué, un UTF-8 invalide ou un identifiant non encodable n’arrêtent plus le serveur. La limite de 64 Kio porte sur des octets. Un message sans `id` ni méthode reçoit une erreur.
+- Boîte de dépôt (#37) : deux confirmations simultanées ne peuvent plus utiliser le même jeton ; il est rendu si l’import échoue. Un test vérifie que la lecture se fait hors de la boucle d’événements.
+- `SECURITY.md` (#34) : la portée de l’exception `tar` 8 est corrigée.
+- Constat P3 de #37 écarté : la mise à jour de l’état « déjà importé » n’a pas de course avec l’analyse, car `SecureStorage.open()` garde un verrou exclusif pendant toute la lecture et la mise à jour.
+- Non vérifié : un vrai client MCP (M15).
