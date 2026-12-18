@@ -317,7 +317,9 @@ Les tests des correctifs échouent sur le code précédent ; les tests ajoutés 
 
 ## Exception en cours · paquets Alpine épinglés
 
-Le Dockerfile épingle des versions corrigées de `busybox`, `ssl_client`, OpenSSL, `krb5-libs` et, depuis le 13 décembre 2026, `sqlite-libs` 3.54.1-r0 (CVE-2026-119373, CVE-2026-119374, CVE-2026-119379, qui faisaient échouer le scan Trivy de l’image sur toutes les PR). Échéance : la prochaine mise à jour du digest de `python:3.12-alpine`, ou le 31 janvier 2027 au plus tard. Alpine ne garde que la dernière révision de chaque paquet : si une version épinglée disparaît, le build échoue, et il faut alors mettre à jour le digest et retirer les épinglages devenus inutiles, sans abaisser le seuil du scan.
+Le 18 décembre 2026, le build de l’image échouait sur `main` : Alpine avait remplacé cinq des révisions épinglées le 13 décembre. Comme prévu, le digest de `python:3.12-alpine` a été mis à jour (Alpine 3.25.1, Python 3.12.16), ce qui a rendu inutiles les épinglages de `krb5-libs`, OpenSSL et des anciennes révisions. La nouvelle base présente déjà quatre alertes élevées, corrigées dans le dépôt Alpine : le Dockerfile épingle donc `busybox`, `busybox-binsh` et `ssl_client` 1.38.0-r13 (CVE-2026-124747), ainsi que `sqlite-libs` 3.54.1-r1 (CVE-2026-119586). Échéance : la prochaine mise à jour du digest, ou le 31 janvier 2027 au plus tard. Si une version épinglée disparaît, il faut mettre à jour le digest et retirer les épinglages devenus inutiles, sans abaisser le seuil du scan.
+
+Décision possible : remplacer les versions exactes par `apk upgrade --no-cache`. Le build ne casserait plus à chaque nouvelle révision, et Trivy continuerait de bloquer les alertes ; en contrepartie, l’image ne serait plus reproductible à l’identique.
 
 ## Revues a posteriori des correctifs (6 décembre 2026)
 
@@ -345,6 +347,10 @@ PR docs #41 fusionnée le 6 décembre 2026 (`cb18532`).
 - Sur `main` (`8a22a24`), tous les contrôles ont réussi, mais la publication de l’image a échoué tant que GitHub n’avait pas recalculé le quota : à relancer.
 
 PR #43 fusionnée le 13 décembre 2026 (`0df33b9`) sans revue indépendante, sur autorisation humaine explicite ; CI verte sur `7dccd4f`.
+
+## Correctif #45 · image de base
+
+Relancée le 18 décembre 2026, la CI de `main` échouait au build : des révisions Alpine épinglées avaient disparu. Digest de l’image de base mis à jour et nouvelles versions épinglées (voir « Exception en cours »). Trivy sans alerte élevée ou critique, tests sous Python 3.12.16 et démarrage vérifiés localement. PR #45 fusionnée le 18 décembre 2026 (`697ac52`) sans revue indépendante, sur autorisation humaine explicite ; CI verte sur la tête de branche.
 
 ## Correctif `fix/mcp-stdio` · points restants des revues
 
