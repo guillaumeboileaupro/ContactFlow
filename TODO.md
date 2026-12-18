@@ -60,7 +60,7 @@ La PR #9 a été fusionnée le 28 novembre 2026 (`a0d4a3e`) sans revue indépend
 
 Les tâches T01 à T06 sont fusionnées. Restent ouverts :
 - la [checklist de recette manuelle](docs/MANUAL_TESTS.md), non exécutée : aucun parcours n’a été vérifié dans un navigateur réel ;
-- une revue indépendante a posteriori des PR #8, #9, #11, #13, #15, #16, #18, #20, #22, #24, #26, #28 et #30 : faite le 29 novembre 2026 par des agents Claude distincts (voir « Revues a posteriori »), sans remplacer la revue Codex ; les correctifs #32, #34, #36, #37, #38 et #40 ont été relus de la même façon le 6 décembre 2026 ; Codex a relu la première version de #42 ; #43 n’a pas été relue ;
+- une revue indépendante a posteriori des PR #8, #9, #11, #13, #15, #16, #18, #20, #22, #24, #26, #28 et #30 : faite le 29 novembre 2026 par des agents Claude distincts (voir « Revues a posteriori »), sans remplacer la revue Codex ; les correctifs #32, #34, #36, #37, #38 et #40 ont été relus de la même façon le 6 décembre 2026 ; Codex a relu la première version de #42 et #44 (sans constat sur #44) ; #43 et #45 n’ont pas été relues ;
 - l’import du fichier de référence comportant une colonne supplémentaire, à vérifier par l’utilisateur ;
 - la vérification dans un navigateur des lignes M07 et M07b de la checklist, ajoutées avec le correctif P3.
 
@@ -344,18 +344,37 @@ PR docs #41 fusionnée le 6 décembre 2026 (`cb18532`).
 
 - `sqlite-libs` 3.54.1-r0 dans l’image d’exécution et échéance des paquets épinglés (voir « Exception en cours »).
 - Quota de stockage des artefacts atteint : image publiée depuis `main` seulement et conservée 7 jours ; 87 anciennes archives supprimées avec accord humain.
-- Sur `main` (`8a22a24`), tous les contrôles ont réussi, mais la publication de l’image a échoué tant que GitHub n’avait pas recalculé le quota : à relancer.
+- Sur `main` (`8a22a24`), tous les contrôles ont réussi, mais la publication de l’image a échoué sur le quota (voir « État de la CI de `main` »).
 
 PR #43 fusionnée le 13 décembre 2026 (`0df33b9`) sans revue indépendante, sur autorisation humaine explicite ; CI verte sur `7dccd4f`.
 
 ## Correctif #45 · image de base
 
-Relancée le 18 décembre 2026, la CI de `main` échouait au build : des révisions Alpine épinglées avaient disparu. Digest de l’image de base mis à jour et nouvelles versions épinglées (voir « Exception en cours »). Trivy sans alerte élevée ou critique, tests sous Python 3.12.16 et démarrage vérifiés localement. PR #45 fusionnée le 18 décembre 2026 (`697ac52`) sans revue indépendante, sur autorisation humaine explicite ; CI verte sur la tête de branche.
+Relancée le 18 décembre 2026, la CI de `main` échouait au build : des révisions Alpine épinglées avaient disparu. Digest de l’image de base mis à jour et nouvelles versions épinglées (voir « Exception en cours »). Trivy sans alerte élevée ou critique, tests sous Python 3.12.16 et démarrage vérifiés localement. PR #45 fusionnée le 18 décembre 2026 (`697ac52`) sans revue indépendante, sur autorisation humaine explicite ; CI verte sur `8889120`.
 
-## Correctif `fix/mcp-stdio` · points restants des revues
+## Correctif #44 · points restants des revues
 
 - Serveur MCP (#38) : un JSON trop imbriqué, un UTF-8 invalide ou un identifiant non encodable n’arrêtent plus le serveur. La limite de 64 Kio porte sur des octets. Un message sans `id` ni méthode reçoit une erreur.
 - Boîte de dépôt (#37) : deux confirmations simultanées ne peuvent plus utiliser le même jeton ; il est rendu si l’import échoue. Un test vérifie que la lecture se fait hors de la boucle d’événements.
 - `SECURITY.md` (#34) : la portée de l’exception `tar` 8 est corrigée.
 - Constat P3 de #37 écarté : la mise à jour de l’état « déjà importé » n’a pas de course avec l’analyse, car `SecureStorage.open()` garde un verrou exclusif pendant toute la lecture et la mise à jour.
 - Non vérifié : un vrai client MCP (M15).
+
+173 tests ; huit cas échouent sur le code précédent. Codex l’a relue sans constat. Conflit avec #45 dans `SECURITY.md` et `TODO.md` résolu en gardant les deux modifications. PR #44 fusionnée le 18 décembre 2026 (`57f2bc8`) sans revue indépendante complète, sur autorisation humaine explicite ; CI verte sur `56e8c00`.
+
+## État de la CI de `main` (18 décembre 2026)
+
+Sur `57f2bc8`, tous les contrôles réussissent (tests, audits, build, démarrage, scans Trivy). Seule la publication de l’image échoue : « Artifact storage quota has been hit ». Il ne reste pourtant qu’environ 50 Mo d’artefacts sur les trois dépôts du compte, et les 87 anciennes archives ont été supprimées le 13 décembre. Hypothèse non vérifiée (le jeton `gh` n’a pas accès à la facturation) : le quota gratuit se mesure en moyenne sur le mois, et les 2,3 Go conservés jusqu’au 13 décembre l’ont épuisé pour décembre.
+
+À faire : consulter la page Billing de GitHub (Actions et Storage), puis relancer la CI de `main` début janvier 2027 ou après avoir fixé un budget. En attendant, l’image se construit localement (`docker compose up --build`).
+
+## Reste à faire au 18 décembre 2026
+
+Aucun correctif connu n’est en attente. Restent :
+- optionnel : passer à Angular 22 pour supprimer les 10 alertes npm modérées (`glob`, `minimatch`) ;
+- T08 : réponses humaines sur l’export réel, puis passe finale de T14 ;
+- checklist manuelle dans un navigateur, notamment M07c, M07d et M15 (vrai client MCP) ;
+- les trois décisions de T10 sur le serveur MCP ;
+- choix entre versions Alpine épinglées et `apk upgrade` (voir « Exception en cours ») ;
+- créer `~/ContactFlow-inbox` et sortir l’export réel de `data/` ;
+- la revue Codex des PR fusionnées sans revue.
