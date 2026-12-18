@@ -1,4 +1,4 @@
-import { Component, effect, signal } from '@angular/core';
+import { Component, effect, signal, ChangeDetectionStrategy } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
 import { isLang, isTheme, Lang, MessageKey, Theme, translate, translateServer } from './i18n';
 
@@ -172,6 +172,7 @@ function isContact(value: unknown): value is Contact {
       </section>
     </main>
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     :host{--bg:#f5f7f5;--surface:#ffffff;--surface-2:#f5f8f6;--border:#dce5df;--field-border:#6b8579;--text:#192c2a;--muted:#596d65;--accent:#287263;--primary:#176c57;--on-primary:#ffffff;--link:#174c40;--error:#a02626;--danger-border:#c26a6a;--badge:#f2f3f1;--badge-text:#4d5c55;--allowed:#e7f5ed;--allowed-text:#136343;--focus:#178267;--warning-bg:#fff7e6;--warning-text:#5c3d00;--warning-border:#8a5a00;color-scheme:light}
     :host([data-theme=dark]){--bg:#0f1715;--surface:#17221f;--surface-2:#1d2a26;--border:#2c3d37;--field-border:#6f8a7f;--text:#e3ece8;--muted:#a9bab3;--accent:#7fd4b8;--primary:#7fd4b8;--on-primary:#0f1715;--link:#a6e9d2;--error:#ff9b9b;--danger-border:#b55f5f;--badge:#26332f;--badge-text:#c9d6d1;--allowed:#1f3d31;--allowed-text:#a6e9c8;--focus:#7fd4b8;--warning-bg:#2e2410;--warning-text:#f5d48a;--warning-border:#c99a3a;color-scheme:dark}
