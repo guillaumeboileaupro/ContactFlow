@@ -60,7 +60,7 @@ La PR #9 a été fusionnée le 28 novembre 2026 (`a0d4a3e`) sans revue indépend
 
 Les tâches T01 à T06 sont fusionnées. Restent ouverts :
 - la [checklist de recette manuelle](docs/MANUAL_TESTS.md), non exécutée : aucun parcours n’a été vérifié dans un navigateur réel ;
-- une revue indépendante a posteriori des PR #8, #9, #11, #13, #15, #16, #18, #20, #22, #24, #26, #28 et #30 : faite le 29 novembre 2026 par des agents Claude distincts (voir « Revues a posteriori »), sans remplacer la revue Codex ; les correctifs #32, #34, #36, #37, #38 et #40 ont été relus de la même façon le 6 décembre 2026 ; Codex a relu la première version de #42 et #44 (sans constat sur #44) ; #43 et #45 n’ont pas été relues ;
+- une revue indépendante a posteriori des PR #8, #9, #11, #13, #15, #16, #18, #20, #22, #24, #26, #28 et #30 : faite le 29 novembre 2026 par des agents Claude distincts (voir « Revues a posteriori »), sans remplacer la revue Codex ; les correctifs #32, #34, #36, #37, #38 et #40 ont été relus de la même façon le 6 décembre 2026 ; Codex a relu la première version de #42 et #44 (sans constat sur #44) ; #43, #45, #46 et #47 n’ont pas été relues ;
 - l’import du fichier de référence comportant une colonne supplémentaire, à vérifier par l’utilisateur ;
 - la vérification dans un navigateur des lignes M07 et M07b de la checklist, ajoutées avec le correctif P3.
 
@@ -371,7 +371,7 @@ Sur `57f2bc8`, tous les contrôles réussissent (tests, audits, build, démarrag
 ## Reste à faire au 18 décembre 2026
 
 Aucun correctif connu n’est en attente. Restent :
-- ~~optionnel : passer à Angular 22~~ : fait par `chore/angular-22` (voir ci-dessous) ;
+- ~~optionnel : passer à Angular 22~~ : fait par #47 (voir ci-dessous) ;
 - T08 : réponses humaines sur l’export réel, puis passe finale de T14 ;
 - checklist manuelle dans un navigateur, notamment M07c, M07d et M15 (vrai client MCP) ;
 - les trois décisions de T10 sur le serveur MCP ;
@@ -379,10 +379,14 @@ Aucun correctif connu n’est en attente. Restent :
 - créer `~/ContactFlow-inbox` et sortir l’export réel de `data/` ;
 - la revue Codex des PR fusionnées sans revue.
 
-## Mise à jour Angular 22 (`chore/angular-22`)
+## Mise à jour Angular 22 (#47)
 
 - Angular 22.3 (CLI et build 22.3.2, cœur 22.3.4) et TypeScript 6.0.3, via `ng update` dans le conteneur Node 22 de la CI.
 - Migrations automatiques : une seule s’applique au code. Le composant déclare `ChangeDetectionStrategy.Eager`, pour garder le comportement de détection des changements d’Angular 21. La migration qui masquait deux diagnostics de modèle n’a pas été conservée : le build passe sans eux.
 - Angular CLI 22 ne dépend plus de `pacote` : l’override `tar` 8.1.0 est retiré, et `npm audit` ne signale plus aucune alerte, modérées comprises.
 - Angular 22 exige Node 22.22.3 ou plus récent : le build local doit passer par Docker ou par Node 22 (`frontend/node_modules` a été réinstallé dans le conteneur).
-- Vérifié localement : 173 tests, étape Docker `test`, audit npm, démarrage avec `/health` et page servie, Trivy `fs` sans alerte. Non vérifié : l’interface dans un navigateur.
+- Vérifié localement : 173 tests, étape Docker `test`, audit npm, démarrage avec `/health` et page servie, Trivy `fs` sans alerte. Non vérifié : l’interface dans un navigateur ; la checklist manuelle est d’autant plus utile après ce changement de version majeure.
+
+Temps mesuré : 8 min, hors CI. PR #47 fusionnée le 18 décembre 2026 (`ee66d51`) sans revue indépendante, sur autorisation humaine explicite ; CI verte sur `3ba6ffa`. PR docs #46 fusionnée le même jour (`5108dbe`).
+
+Sur `main` (`ee66d51`), tous les contrôles réussissent, audit npm et scans Trivy compris ; seule la publication de l’image échoue encore sur le quota de stockage (voir « État de la CI de `main` »).
